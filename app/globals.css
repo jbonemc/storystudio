@@ -20,9 +20,13 @@
 
   --color-navy: #0D1B4A;
   --color-navy-light: #1A2755;
-  --color-ep1: #C4B3D4;
-  --color-ep2: #E8B4C8;
-  --color-ep3: #F2C4A8;
+  --color-ep1: #D9CBED;
+  --color-ep2: #FFC9DA;
+  /* All three pastels are taken from the logo file itself, so the interface
+     matches the mark. The brand sheet lists duller values (#C4B3D4, #E8B4C8,
+     #F2C4A8); the peach read as tan on screen and Jonathan rejected it as
+     brown on 14 December 2026. */
+  --color-ep3: #FFCEBC;
   --color-ep1-light: #EDE7F3;
   --color-ep2-light: #F9E8F0;
   --color-ep3-light: #FBF0E8;

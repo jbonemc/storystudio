@@ -84,8 +84,8 @@ export function PageHeader({ episode = 2, title, label, idea, back, aside, child
         <div className={cn(WRAP, "relative flex flex-col justify-center py-6 min-h-52 sm:min-h-60")}>
           <div className="absolute inset-y-0 right-4 sm:right-6 hidden md:flex items-stretch gap-3" aria-hidden>
             <span className={cn("ss-skew block w-10", EP[episode].solid)} />
-            <span className={cn("ss-skew block w-10 opacity-60", EP[episode].solid)} />
-            <span className={cn("ss-skew block w-10 opacity-30", EP[episode].solid)} />
+            <span className={cn("ss-skew block w-10", EP[episode].solid)} />
+            <span className={cn("ss-skew block w-10", EP[episode].solid)} />
           </div>
           <div className="relative md:pr-48">
             <Link href={back.href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-navy hover:text-white py-1">

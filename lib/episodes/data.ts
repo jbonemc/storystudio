@@ -40,7 +40,7 @@ export const episodes: Episode[] = [
     subtitle: "The Building Blocks of Story",
     colour: "ep1",
     colourLight: "ep1-light",
-    colourCSS: "#C4B3D4",
+    colourCSS: "#D9CBED",
     description:
       "Every great story is built from three types of language. Visual language begs us to see. Emotional language urges us to feel. Logical language urges us to believe. Master these building blocks and you can make any audience lean forward.",
     coreIdeas: [
@@ -117,7 +117,7 @@ export const episodes: Episode[] = [
     subtitle: "Structure & Techniques",
     colour: "ep2",
     colourLight: "ep2-light",
-    colourCSS: "#E8B4C8",
+    colourCSS: "#FFC9DA",
     description:
       "Storytelling has emerged as the most persuasive communication tool we can use today. Stories drive emotion and emotion drives behaviour. When we hear a good story told well, we lean in. In this section you'll continue to develop your storytelling skills.",
     coreIdeas: [
@@ -186,7 +186,7 @@ export const episodes: Episode[] = [
     subtitle: "Sharing the Story & Delivery",
     colour: "ep3",
     colourLight: "ep3-light",
-    colourCSS: "#F2C4A8",
+    colourCSS: "#FFCEBC",
     description:
       "The best story in the world means nothing if it does not reach the right person in the right way. This episode focuses on adapting your communication to your audience, handling media interviews, and delivering with confidence.",
     coreIdeas: [
