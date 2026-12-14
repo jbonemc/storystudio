@@ -9,8 +9,8 @@ export default function PortalLayout({
     <div className="min-h-screen bg-white">
       <PortalNav />
       {children}
-      <footer className="text-center text-xs text-gray-300 py-8 border-t border-gray-100">
-        Story Studio by Whipsmart Media &middot; storystudio.ie
+      <footer className="border-t border-navy/10 mt-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-sm text-muted-ink">Story Studio by Whipsmart Media, storystudio.ie</div>
       </footer>
     </div>
   );

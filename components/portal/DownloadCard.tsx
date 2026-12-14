@@ -10,15 +10,17 @@ export function DownloadCard({ download }: Props) {
     <a
       href={download.href}
       download={download.filename}
-      className="flex items-center gap-4 bg-gray-50 rounded-lg border border-gray-100 p-4 hover:bg-gray-100 hover:border-gray-200 transition-colors"
+      className="flex items-start gap-4 rounded-lg border border-navy/15 bg-white p-5 transition-colors hover:border-navy"
     >
-      <div className="w-9 h-9 rounded-lg bg-navy/5 flex items-center justify-center shrink-0">
-        <Download className="w-4 h-4 text-navy/60" />
-      </div>
-      <div>
-        <h4 className="text-sm font-medium text-navy">{download.title}</h4>
-        <p className="text-xs text-gray-400 mt-0.5">{download.description}</p>
-      </div>
+      <span className="ss-skew inline-flex items-center justify-center w-10 h-10 shrink-0 bg-navy">
+        <span className="inline-flex [transform:skewX(11deg)]">
+          <Download className="w-5 h-5 text-white" />
+        </span>
+      </span>
+      <span>
+        <span className="block font-head font-extrabold tracking-wide text-lg text-navy">{download.title}</span>
+        <span className="block text-base text-navy mt-1 leading-relaxed">{download.description}</span>
+      </span>
     </a>
   );
 }

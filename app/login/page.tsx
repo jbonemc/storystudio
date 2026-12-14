@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useRef } from "react";
-import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { Mail, ArrowLeft, ArrowRight, XCircle, Loader2, KeyRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { AuthShell, AUTH_ERROR, AUTH_LINK, AUTH_TEXT, AUTH_TITLE } from "@/components/portal/AuthShell";
+import { PrimaryButton } from "@/components/tool/kit";
 
 type Step = "email" | "terms" | "code" | "denied";
 
@@ -153,260 +153,144 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy flex items-center justify-center px-4">
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-[#C4B3D4]/10 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-[#E8B4C8]/10 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[#F2C4A8]/5 blur-3xl" />
-      </div>
-
-      <motion.div
-        className="relative z-10 w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="text-center mb-10">
-          <h1 className="flex justify-center">
-            {/* Official logo, white text version for the navy background */}
-            <Image
-              src="/brand/story-studio-logo-white.png"
-              alt="Story Studio"
-              width={1189}
-              height={128}
-              priority
-              className="w-full max-w-[340px] h-auto"
+    <AuthShell>
+      {step === "email" && (
+        <form onSubmit={handleEmailSubmit} className="space-y-4">
+          <div>
+            <h2 className={AUTH_TITLE}>Sign in</h2>
+            <p className={AUTH_TEXT}>Enter the email address registered for your course.</p>
+          </div>
+          <div>
+            <label htmlFor="login-email" className="block text-sm font-semibold text-navy">
+              Email address
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              autoComplete="email"
+              className="mt-1.5 w-full min-h-11 rounded-md border border-navy/25 bg-white px-3 text-base text-navy placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy"
             />
-          </h1>
-          <p className="text-white/40 text-sm mt-3">Participant Portal</p>
+          </div>
+          {error && <p className={AUTH_ERROR}>{error}</p>}
+          <PrimaryButton type="submit" busy={loading} className="w-full">
+            Continue <ArrowRight className="w-4 h-4" />
+          </PrimaryButton>
+        </form>
+      )}
+
+      {step === "terms" && (
+        <div className="space-y-4">
+          <div>
+            <h2 className={AUTH_TITLE}>Fair use agreement</h2>
+            <p className={AUTH_TEXT}>Please review and accept before continuing.</p>
+          </div>
+          <div className="rounded-md border border-navy/15 bg-ep1-light p-4 max-h-64 overflow-y-auto text-sm text-navy leading-relaxed space-y-3">
+            <p>
+              <strong>Access period:</strong> Your access is valid for 12 months from the date your
+              email was registered. After this period, access may be extended at the discretion of
+              the course organiser.
+            </p>
+            <p>
+              <strong>Fair use:</strong> The AI tools are provided to support your ongoing
+              communication development. Usage is expected to remain within reasonable levels:
+              approximately 50 tool interactions per month. Automated or bulk usage is not permitted.
+            </p>
+            <p>
+              <strong>Data:</strong> Text you enter into the tools is processed by Anthropic&apos;s
+              Claude API to generate feedback. Your inputs are not stored beyond the active session
+              and are not used to train AI models. The only personal data held is your email address
+              for authentication.
+            </p>
+            <p>
+              <strong>Your content:</strong> You retain full ownership of any content you create
+              using the tools.
+            </p>
+            <p>
+              <strong>Access removal:</strong> Access may be revoked if usage significantly exceeds
+              fair use levels or if the tools are used for purposes unrelated to communication
+              development.
+            </p>
+          </div>
+          {error && <p className={AUTH_ERROR}>{error}</p>}
+          <PrimaryButton onClick={handleAcceptTerms} busy={loading} className="w-full">
+            I agree, continue <ArrowRight className="w-4 h-4" />
+          </PrimaryButton>
         </div>
+      )}
 
-        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8">
-          <AnimatePresence mode="wait">
-            {step === "email" && (
-              <motion.form
-                key="email"
-                onSubmit={handleEmailSubmit}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="text-lg font-semibold text-white mb-1">
-                  Sign in
-                </h2>
-                <p className="text-white/40 text-sm mb-6">
-                  Enter the email address registered for your course.
-                </p>
-
-                <div className="relative mb-4">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    required
-                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder:text-white/20 focus:outline-none focus:border-[#C4B3D4]/50 focus:ring-1 focus:ring-[#C4B3D4]/30 transition-all"
-                  />
-                </div>
-
-                {error && (
-                  <p className="text-red-400 text-sm mb-4">{error}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-[#C4B3D4] hover:bg-[#b5a3c6] text-navy font-semibold rounded-xl py-3 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-                >
-                  {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </motion.form>
-            )}
-
-            {step === "terms" && (
-              <motion.div
-                key="terms"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
-              >
-                <h2 className="text-lg font-semibold text-white mb-1">
-                  Fair Use Agreement
-                </h2>
-                <p className="text-white/40 text-sm mb-5">
-                  Please review and accept before continuing.
-                </p>
-
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-5 max-h-64 overflow-y-auto text-sm text-white/60 leading-relaxed space-y-3">
-                  <p>
-                    <strong className="text-white/80">Access period:</strong>{" "}
-                    Your access is valid for 12 months from the date your email
-                    was registered. After this period, access may be extended at
-                    the discretion of the course organiser.
-                  </p>
-                  <p>
-                    <strong className="text-white/80">Fair use:</strong> The AI
-                    tools are provided to support your ongoing communication
-                    development. Usage is expected to remain within reasonable
-                    levels: approximately 50 tool interactions per month.
-                    Automated or bulk usage is not permitted.
-                  </p>
-                  <p>
-                    <strong className="text-white/80">Data:</strong> Text you
-                    enter into the tools is processed by Anthropic&apos;s Claude API
-                    to generate feedback. Your inputs are not stored beyond the
-                    active session and are not used to train AI models. The only
-                    personal data held is your email address for authentication.
-                  </p>
-                  <p>
-                    <strong className="text-white/80">Your content:</strong> You
-                    retain full ownership of any content you create using the
-                    tools.
-                  </p>
-                  <p>
-                    <strong className="text-white/80">Access removal:</strong>{" "}
-                    Access may be revoked if usage significantly exceeds fair use
-                    levels or if the tools are used for purposes unrelated to
-                    communication development.
-                  </p>
-                </div>
-
-                {error && (
-                  <p className="text-red-400 text-sm mb-4">{error}</p>
-                )}
-
-                <button
-                  onClick={handleAcceptTerms}
-                  disabled={loading}
-                  className="w-full bg-[#C4B3D4] hover:bg-[#b5a3c6] text-navy font-semibold rounded-xl py-3 flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
-                >
-                  {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <>
-                      I agree, continue
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </motion.div>
-            )}
-
-            {step === "code" && (
-              <motion.div
-                key="code"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <KeyRound className="w-5 h-5 text-[#C4B3D4]" />
-                  <h2 className="text-lg font-semibold text-white">
-                    Enter your code
-                  </h2>
-                </div>
-                <p className="text-white/40 text-sm mb-6">
-                  We&apos;ve sent a code to{" "}
-                  <span className="text-white/60">{email}</span>
-                </p>
-
-                <div className="flex justify-center gap-2 mb-4">
-                  {code.map((digit, i) => (
-                    <input
-                      key={i}
-                      ref={(el) => { inputRefs.current[i] = el; }}
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={i === 0 ? 8 : 1}
-                      value={digit}
-                      onChange={(e) => handleCodeInput(i, e.target.value)}
-                      onKeyDown={(e) => handleCodeKeyDown(i, e)}
-                      className="w-9 h-12 bg-white/5 border border-white/10 rounded-lg text-center text-lg font-mono text-white focus:outline-none focus:border-[#C4B3D4]/50 focus:ring-1 focus:ring-[#C4B3D4]/30 transition-all"
-                    />
-                  ))}
-                </div>
-
-                {error && (
-                  <p className="text-red-400 text-sm mb-4 text-center">{error}</p>
-                )}
-
-                {loading && (
-                  <div className="flex justify-center mb-4">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#C4B3D4]" />
-                  </div>
-                )}
-
-                <p className="text-white/30 text-xs text-center mb-4">
-                  Check your spam folder if you don&apos;t see it within a minute.
-                </p>
-
-                <div className="flex items-center justify-between">
-                  <button
-                    onClick={() => {
-                      setStep("email");
-                      setError("");
-                    }}
-                    className="inline-flex items-center gap-1 text-[#C4B3D4] text-sm font-medium hover:underline"
-                  >
-                    <ArrowLeft className="w-3 h-3" /> Back
-                  </button>
-                  <button
-                    onClick={() => sendOtp()}
-                    disabled={loading}
-                    className="text-white/40 text-sm hover:text-white/60 transition-colors disabled:opacity-50"
-                  >
-                    Resend code
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {step === "denied" && (
-              <motion.div
-                key="denied"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className="text-center py-4"
-              >
-                <XCircle className="w-12 h-12 text-[#E8B4C8] mx-auto mb-4" />
-                <h2 className="text-lg font-semibold text-white mb-2">
-                  Access not found
-                </h2>
-                <p className="text-white/40 text-sm mb-4 max-w-xs mx-auto">
-                  The email <strong className="text-white/60">{email}</strong>{" "}
-                  is not registered for Story Studio. If you believe this is an
-                  error, please contact your course organiser.
-                </p>
-                <button
-                  onClick={() => {
-                    setStep("email");
-                    setEmail("");
-                  }}
-                  className="text-[#C4B3D4] text-sm font-medium hover:underline"
-                >
-                  Try a different email
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {step === "code" && (
+        <div className="space-y-4">
+          <div>
+            <h2 className={AUTH_TITLE}>Enter your code</h2>
+            <p className={AUTH_TEXT}>
+              We&apos;ve sent a code to <strong>{email}</strong>
+            </p>
+          </div>
+          <div className="flex gap-1.5 sm:gap-2">
+            {code.map((digit, i) => (
+              <input
+                key={i}
+                ref={(el) => { inputRefs.current[i] = el; }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={i === 0 ? "one-time-code" : "off"}
+                aria-label={`Digit ${i + 1} of 8`}
+                maxLength={i === 0 ? 8 : 1}
+                value={digit}
+                onChange={(e) => handleCodeInput(i, e.target.value)}
+                onKeyDown={(e) => handleCodeKeyDown(i, e)}
+                className="w-full min-w-0 h-12 rounded-md border border-navy/25 bg-white text-center text-xl font-head font-extrabold text-navy focus-visible:outline-2 focus-visible:outline-navy"
+              />
+            ))}
+          </div>
+          {error && <p className={AUTH_ERROR}>{error}</p>}
+          {loading && (
+            <p className="inline-flex items-center gap-2 text-sm text-navy">
+              <Loader2 className="w-4 h-4 animate-spin" /> Checking...
+            </p>
+          )}
+          <p className="text-sm text-muted-ink">Check your spam folder if you don&apos;t see it within a minute.</p>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("email");
+                setError("");
+              }}
+              className={AUTH_LINK}
+            >
+              <ArrowLeft className="w-4 h-4" /> Back
+            </button>
+            <button type="button" onClick={() => sendOtp()} disabled={loading} className={`${AUTH_LINK} disabled:opacity-50`}>
+              Resend code
+            </button>
+          </div>
         </div>
+      )}
 
-        <p className="text-center text-white/20 text-xs mt-6">
-          Story Studio by Whipsmart Media
-        </p>
-      </motion.div>
-    </div>
+      {step === "denied" && (
+        <div className="space-y-3">
+          <h2 className={AUTH_TITLE}>Access not found</h2>
+          <p className="text-base text-navy leading-relaxed">
+            The email <strong>{email}</strong> is not registered for Story Studio. If you believe
+            this is an error, please contact your course organiser.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setStep("email");
+              setEmail("");
+            }}
+            className={AUTH_LINK}
+          >
+            Try a different email
+          </button>
+        </div>
+      )}
+    </AuthShell>
   );
 }

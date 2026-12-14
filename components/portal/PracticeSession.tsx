@@ -340,7 +340,7 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
   return (
     <div>
       <div className="bg-ep3-light border-b border-navy/10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap">
           <button type="button" onClick={exit} className="inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-navy hover:underline underline-offset-2">
             <ArrowLeft className="w-4 h-4" /> {state.view === "summary" ? "Back to the set-up" : "Stop and change the set-up"}
           </button>
@@ -363,7 +363,7 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         <p className="text-sm text-muted-ink mb-4">{config.describe}</p>
 
         {/* ── Answering ─────────────────────────────────────────────────── */}

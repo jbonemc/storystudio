@@ -17,7 +17,7 @@ import { useHandover, useProfile, isInternalRow, type Handover } from "@/lib/wor
 import { EXAMPLES } from "@/lib/examples";
 import { TOOL_LABELS } from "@/lib/savedText";
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
-import { ArrivedNote, CoachStatus, PrimaryButton, QuietButton, Slant, UseIn, WorkField, useAIJob } from "@/components/tool/kit";
+import { ArrivedNote, CoachStatus, PageHeader, PrimaryButton, QuietButton, Slant, UseIn, WorkField, useAIJob } from "@/components/tool/kit";
 import { cn } from "@/lib/utils";
 import { PlanPage, type ReviewNote } from "./PlanPage";
 import { MessagesStage, ShouldStage, WatchoutStage, WhyWhoStage } from "./Stages";
@@ -363,50 +363,38 @@ export function ContentToolPage() {
   return (
     <>
       <div className="print:hidden">
-        <div className="bg-ep3-light border-b border-navy/10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-            <Link href="/episode/3-audience" className="inline-flex items-center gap-1.5 text-sm font-medium text-navy/80 hover:text-navy mb-3 py-1">
-              <ArrowLeft className="w-4 h-4" /> Back to Audience
-            </Link>
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div className="flex items-start gap-4 min-w-0">
-                <Slant className="bg-ep3 w-12 h-12 shrink-0 mt-0.5">
-                  <Target className="w-5 h-5 text-navy" />
-                </Slant>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl text-navy leading-tight">Content Tool</h1>
-                  <p className="text-base text-navy/80 mt-1.5 max-w-2xl leading-relaxed">
-                    Why, Who, a Should Statement, three messages with their proof, and your Watchout: 13
-                    items that can convince anyone of anything.
-                  </p>
-                </div>
-              </div>
-              <SaveIndicator status={status} />
-            </div>
-            {!resumeOffer && (
-              <nav className="flex gap-2 flex-wrap mt-4" aria-label="Stages">
-                <QuietButton active={stage === 0} onClick={() => goStage(0)}>
-                  Start
+        <PageHeader
+          tone="light"
+          episode={3}
+          title="Content Tool"
+          icon={Target}
+          idea="Why, Who, a Should Statement, three messages with their proof, and your Watchout: 13 items that can convince anyone of anything."
+          back={{ href: "/episode/3-audience", label: "Back to Audience" }}
+          aside={<SaveIndicator status={status} />}
+        >
+          {!resumeOffer && (
+            <nav className="flex gap-2 flex-wrap mt-4" aria-label="Stages">
+              <QuietButton active={stage === 0} onClick={() => goStage(0)}>
+                Start
+              </QuietButton>
+              {STAGES.map((s) => (
+                <QuietButton key={s.n} active={stage === s.n} aria-current={stage === s.n ? "step" : undefined} onClick={() => goStage(s.n)}>
+                  {s.short}
                 </QuietButton>
-                {STAGES.map((s) => (
-                  <QuietButton key={s.n} active={stage === s.n} aria-current={stage === s.n ? "step" : undefined} onClick={() => goStage(s.n)}>
-                    {s.short}
-                  </QuietButton>
-                ))}
-              </nav>
-            )}
-          </div>
-        </div>
+              ))}
+            </nav>
+          )}
+        </PageHeader>
 
         {status.kind === "error" && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
             <p className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-md p-3">
               Not saved to your account: {status.message} This browser keeps a copy, so refreshing the page will not lose your work.
             </p>
           </div>
         )}
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8 pb-28 lg:pb-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 lg:py-8 pb-28 lg:pb-8">
           {!ready ? (
             <p className="text-base text-navy inline-flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Looking for your plan...

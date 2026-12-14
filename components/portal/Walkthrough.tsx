@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { episodes } from "@/lib/episodes/data";
 import { TOOL_ICONS, FallbackToolIcon } from "@/lib/episodes/icons";
+import { PrimaryButton, QuietButton, Slant } from "@/components/tool/kit";
 
 // Remembers that this browser has seen the tour, so it only opens by itself once.
 // It is a convenience only: if storage is blocked the tour simply shows again.
@@ -83,108 +83,67 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
   const ep = episodes[step];
   const copy = COPY[ep.number];
 
+  if (!open) return null;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/70 px-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/80 px-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="walkthrough-title"
+        className="relative w-full max-w-md overflow-hidden rounded-lg bg-white"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
           onClick={onClose}
+          aria-label="Close the tour"
+          className="absolute right-2 top-2 z-10 inline-flex items-center justify-center w-10 h-10 rounded-md text-navy hover:bg-white/50"
         >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="walkthrough-title"
-            className="relative w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={onClose}
-              aria-label="Close the tour"
-              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-navy/60 hover:bg-white/40 hover:text-navy"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <X className="h-5 w-5" />
+        </button>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={ep.slug}
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.2 }}
-              >
-                <div className={`${CARD_BG[ep.number]} px-7 pb-6 pt-7`}>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-navy/60">
-                    Episode {ep.number} of {episodes.length}
-                  </span>
-                  <h2 id="walkthrough-title" className="mt-2 text-3xl font-bold tracking-tight text-navy">
-                    {ep.title}
-                  </h2>
-                  <p className="mt-2 text-base font-medium leading-snug text-navy/80">{copy.headline}</p>
-                </div>
+        <div className={`${CARD_BG[ep.number]} px-6 pb-6 pt-6`}>
+          <p className="text-sm font-semibold text-navy">
+            Episode {ep.number} of {episodes.length}
+          </p>
+          <h2 id="walkthrough-title" className="mt-1 text-3xl text-navy">
+            {ep.title}
+          </h2>
+          <p className="mt-2 text-base font-medium leading-snug text-navy">{copy.headline}</p>
+        </div>
 
-                <div className="px-7 pb-2 pt-5">
-                  <p className="text-sm leading-relaxed text-gray-600">{copy.body}</p>
-                  <ul className="mt-4 space-y-2">
-                    {ep.tools.map((tool) => {
-                      const Icon = TOOL_ICONS[tool.icon] || FallbackToolIcon;
-                      return (
-                        <li key={tool.id} className="flex items-center gap-2.5 text-sm font-medium text-navy">
-                          <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${CARD_BG[ep.number]}`}>
-                            <Icon className="h-3.5 w-3.5 text-navy/80" />
-                          </span>
-                          {tool.title}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </motion.div>
-            </AnimatePresence>
+        <div className="px-6 pt-5">
+          <p className="text-base leading-relaxed text-navy">{copy.body}</p>
+          <ul className="mt-4 space-y-2">
+            {ep.tools.map((tool) => {
+              const Icon = TOOL_ICONS[tool.icon] || FallbackToolIcon;
+              return (
+                <li key={tool.id} className="flex items-center gap-3 text-base font-medium text-navy">
+                  <Slant className={`${CARD_BG[ep.number]} w-8 h-8 shrink-0`}>
+                    <Icon className="h-4 w-4 text-navy" />
+                  </Slant>
+                  {tool.title}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
-            <div className="flex items-center justify-between px-7 pb-6 pt-5">
-              <div className="flex gap-1.5" aria-hidden="true">
-                {episodes.map((e, i) => (
-                  <span
-                    key={e.slug}
-                    className={`h-1.5 rounded-sm transition-all ${i === step ? `w-6 ${CARD_BG[e.number]}` : "w-1.5 bg-gray-200"}`}
-                  />
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                {step > 0 ? (
-                  <button
-                    onClick={() => setStep(step - 1)}
-                    className="rounded-lg px-3 py-2 text-sm font-medium text-gray-500 hover:text-navy"
-                  >
-                    Back
-                  </button>
-                ) : (
-                  <button
-                    onClick={onClose}
-                    className="rounded-lg px-3 py-2 text-sm font-medium text-gray-500 hover:text-navy"
-                  >
-                    Skip
-                  </button>
-                )}
-                <button
-                  ref={nextRef}
-                  onClick={() => (step === last ? onClose() : setStep(step + 1))}
-                  className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
-                >
-                  {step === last ? "Get started" : "Next"}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <div className="flex items-center justify-between gap-3 px-6 pb-6 pt-6">
+          <div className="flex gap-1.5" aria-hidden="true">
+            {episodes.map((e, i) => (
+              <span key={e.slug} className={`ss-skew block h-4 w-2.5 border border-navy ${i === step ? "bg-navy" : "bg-white"}`} />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <QuietButton onClick={step > 0 ? () => setStep(step - 1) : onClose}>{step > 0 ? "Back" : "Skip"}</QuietButton>
+            <PrimaryButton ref={nextRef} onClick={() => (step === last ? onClose() : setStep(step + 1))}>
+              {step === last ? "Get started" : "Next"}
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

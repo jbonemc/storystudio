@@ -10,7 +10,7 @@ import { listSaved, deleteSaved, toAIError, type AIRequestError, type SavedItem 
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
 import { TOOL_LABELS, savedItemText } from "@/lib/savedText";
 import { isInternalRow } from "@/lib/workspace";
-import { Slant, toolHref } from "@/components/tool/kit";
+import { PageHeader, Slant, toolHref } from "@/components/tool/kit";
 
 function download(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -122,29 +122,26 @@ export function StoryBank() {
 
   return (
     <div>
-      <div className="bg-navy text-white">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex items-start gap-4">
-            <Slant className="bg-ep2 w-12 h-12 shrink-0 mt-0.5">
-              <Bookmark className="w-5 h-5 text-navy" />
-            </Slant>
-            <div>
-              <h1 className="text-2xl sm:text-3xl leading-tight">My Story Bank</h1>
-              <p className="text-base text-on-navy mt-1.5 max-w-xl leading-relaxed">
-                Everything you have kept from the tools: your plans, metaphors, opening lines and
-                practice sessions. &ldquo;Note down good lines when you hear them.&rdquo; This is where they live.
-              </p>
-            </div>
-          </div>
-          {items && items.length > 0 && (
-            <button type="button" onClick={downloadAll} className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border border-white/50 text-sm font-medium text-white hover:bg-white/10">
+      <PageHeader
+        tone="navy"
+        title="My Story Bank"
+        icon={Bookmark}
+        idea={
+          <>
+            Everything you have kept from the tools: your plans, metaphors, opening lines and
+            practice sessions. &ldquo;Note down good lines when you hear them.&rdquo; This is where they live.
+          </>
+        }
+        aside={
+          items && items.length > 0 ? (
+            <button type="button" onClick={downloadAll} className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border border-white/60 text-sm font-medium text-white hover:bg-white/10">
               <Download className="w-4 h-4" /> Download everything
             </button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10">
         {error && <AIErrorNotice error={error} onRetry={load} />}
 
         {!items && !error && (

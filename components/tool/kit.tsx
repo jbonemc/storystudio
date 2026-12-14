@@ -54,6 +54,61 @@ export function Slant({ className, children }: { className?: string; children?: 
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
+/** Every page lines up on this one width, so content sits under the logo. */
+export const WRAP = "max-w-6xl mx-auto px-4 sm:px-6";
+
+/**
+ * The one page header. Its colour says where you are: navy for the portal's own
+ * pages, the episode's solid colour for an episode, its light tint for a tool.
+ */
+interface PageHeaderProps {
+  tone: "navy" | "solid" | "light";
+  episode?: EpisodeNumber;
+  title: string;
+  /** One or two sentences under the title. */
+  idea?: ReactNode;
+  /** A short line above the title, e.g. "Episode 2". */
+  kicker?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  back?: { href: string; label: string };
+  /** Sits to the right of the title, e.g. the draft status. */
+  aside?: ReactNode;
+  /** Sits under the title block, e.g. stage buttons. */
+  children?: ReactNode;
+}
+
+export function PageHeader({ tone, episode = 1, title, idea, kicker, icon: Icon, back, aside, children }: PageHeaderProps) {
+  const navy = tone === "navy";
+  const big = tone !== "light";
+  return (
+    <div className={cn(navy ? "bg-navy text-white" : tone === "solid" ? EP[episode].solid : cn(EP[episode].light, "border-b border-navy/10"), !navy && "text-navy")}>
+      <div className={cn(WRAP, big ? "py-8 sm:py-10" : "py-6")}>
+        {back && (
+          <Link href={back.href} className={cn("inline-flex items-center gap-1.5 text-sm font-medium mb-4 py-1 hover:underline underline-offset-4", navy ? "text-on-navy" : "text-navy")}>
+            <ArrowLeft className="w-4 h-4" /> {back.label}
+          </Link>
+        )}
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-start gap-4 min-w-0">
+            {Icon && (
+              <Slant className={cn(navy ? "bg-ep2" : tone === "solid" ? "bg-navy" : EP[episode].solid, "w-12 h-12 shrink-0 mt-0.5")}>
+                <Icon className={cn("w-5 h-5", tone === "solid" ? "text-white" : "text-navy")} />
+              </Slant>
+            )}
+            <div className="min-w-0">
+              {kicker && <p className={cn("text-sm font-semibold mb-1", navy ? "text-on-navy" : "text-navy")}>{kicker}</p>}
+              <h1 className={cn("leading-tight", big ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl")}>{title}</h1>
+              {idea && <div className={cn("mt-2 max-w-2xl leading-relaxed", big ? "text-base sm:text-lg" : "text-base", navy ? "text-on-navy" : "text-navy")}>{idea}</div>}
+            </div>
+          </div>
+          {aside}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 interface ShellProps {
   toolId: string;
   /** One line under the title: what this tool is for. */
@@ -67,40 +122,30 @@ interface ShellProps {
   aside?: ReactNode;
 }
 
-export function ToolShell({ toolId, idea, icon: Icon, input, children, aside }: ShellProps) {
+export function ToolShell({ toolId, idea, icon, input, children, aside }: ShellProps) {
   const tool = TOOL_INDEX.get(toolId);
   const ep = (tool?.episode.number || 1) as EpisodeNumber;
   return (
     <div>
-      <div className={cn(EP[ep].light, "border-b border-navy/10")}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-          <Link
-            href={`/episode/${tool?.episode.slug || ""}`}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-navy/80 hover:text-navy mb-4 py-1"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to {tool?.episode.title}
-          </Link>
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="flex items-start gap-4 min-w-0">
-              <Slant className={cn(EP[ep].solid, "w-12 h-12 shrink-0 mt-0.5")}>
-                <Icon className="w-5 h-5 text-navy" />
-              </Slant>
-              <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl text-navy leading-tight">{tool?.title}</h1>
-                <p className="text-base text-navy/80 mt-1.5 max-w-2xl leading-relaxed">{idea}</p>
-              </div>
-            </div>
-            {aside}
-          </div>
-        </div>
-      </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 lg:py-8 grid gap-6 lg:gap-10 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] items-start">
+      <PageHeader
+        tone="light"
+        episode={ep}
+        title={tool?.title || ""}
+        idea={idea}
+        icon={icon}
+        aside={aside}
+        back={{ href: `/episode/${tool?.episode.slug || ""}`, label: `Back to ${tool?.episode.title}` }}
+      />
+      <div className={cn(WRAP, "py-6 lg:py-8 grid gap-6 lg:gap-10 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] items-start")}>
         <aside className="lg:sticky lg:top-20 space-y-4">{input}</aside>
         <main className="min-w-0 space-y-5">{children}</main>
       </div>
     </div>
   );
 }
+
+/** A card that is a link: the one style for anything you click through to. */
+export const LINK_CARD = "group flex flex-col rounded-lg border border-navy/15 bg-white p-5 text-left transition-colors hover:border-navy";
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("rounded-lg border border-navy/15 bg-white p-4 sm:p-5", className)}>{children}</div>;
@@ -122,11 +167,13 @@ export function PrimaryButton({
   className,
   busy,
   children,
+  ref,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { busy?: boolean }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { busy?: boolean; ref?: React.Ref<HTMLButtonElement> }) {
   return (
     <button
       type="button"
+      ref={ref}
       {...props}
       disabled={props.disabled || busy}
       className={cn(
@@ -666,7 +713,7 @@ export function NextStep({ episode, children }: { episode: EpisodeNumber; childr
 export function SectionTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 flex-wrap">
-      <h2 className="text-lg text-navy">{children}</h2>
+      <h2 className="text-xl text-navy">{children}</h2>
       {note && <span className="text-sm text-muted-ink">{note}</span>}
     </div>
   );

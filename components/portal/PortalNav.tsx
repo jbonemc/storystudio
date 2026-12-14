@@ -32,22 +32,20 @@ export function PortalNav() {
             />
           </Link>
 
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Main">
             {episodes.map((ep) => {
               const isActive = pathname.includes(ep.slug);
               return (
                 <Link
                   key={ep.slug}
                   href={`/episode/${ep.slug}`}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
                     isActive
                       ? "bg-white/15 text-white"
-                      : "text-white/60 hover:text-white hover:bg-white/10"
+                      : "text-on-navy hover:text-white hover:bg-white/10"
                   }`}
                 >
-                  <div
-                    className={`w-2 h-2 rounded-full ${EPISODE_COLOURS[ep.number]}`}
-                  />
+                  <span className={`ss-skew block w-2 h-3.5 ${EPISODE_COLOURS[ep.number]}`} aria-hidden />
                   <span className="hidden sm:inline">{ep.title}</span>
                   <span className="sm:hidden">{ep.number}</span>
                 </Link>
@@ -55,24 +53,24 @@ export function PortalNav() {
             })}
             <Link
               href="/my-work"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
                 pathname.startsWith("/my-work")
                   ? "bg-white/15 text-white"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
+                  : "text-on-navy hover:text-white hover:bg-white/10"
               }`}
             >
-              <UserRound className="w-3 h-3" />
+              <UserRound className="w-4 h-4" />
               <span className="hidden sm:inline">My work</span>
             </Link>
             <Link
               href="/story-bank"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
                 pathname.startsWith("/story-bank")
                   ? "bg-white/15 text-white"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
+                  : "text-on-navy hover:text-white hover:bg-white/10"
               }`}
             >
-              <Bookmark className="w-3 h-3" />
+              <Bookmark className="w-4 h-4" />
               <span className="hidden sm:inline">Story Bank</span>
             </Link>
           </nav>
