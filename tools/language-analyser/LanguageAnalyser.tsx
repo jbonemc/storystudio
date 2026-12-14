@@ -485,7 +485,7 @@ export function LanguageAnalyser() {
             {marked ? "Analyse it again" : "Mark up my text"}
           </PrimaryButton>
           {(showPage || draft.text) && (
-            <button type="button" className="text-sm font-medium text-navy underline underline-offset-2 min-h-10" onClick={startAgain}>
+            <button type="button" className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10" onClick={startAgain}>
               Start again
             </button>
           )}
@@ -584,7 +584,7 @@ export function LanguageAnalyser() {
                 {options.map((o, i) => {
                   const type: LangType | null = o.kind === "visual" || o.kind === "emotional" ? o.kind : null;
                   return (
-                    <div key={i} className="rounded-md border border-navy/15 bg-white p-4 space-y-3">
+                    <div key={i} className="rounded border-2 border-navy/30 bg-white p-4 space-y-3">
                       <p className="flex items-center gap-2 text-sm font-semibold text-navy">
                         <Slant className={cn("w-3 h-5 shrink-0 border border-navy", type ? STYLE[type].fill : "bg-white")} />
                         {OPTION_LABELS[o.kind || ""] || o.label || "Another way to say it"}
@@ -617,7 +617,7 @@ export function LanguageAnalyser() {
           </Panel>
 
           {overall && (
-            <div className="flex items-start gap-4 rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+            <div className="flex items-start gap-4 rounded border-2 border-navy bg-white p-4 sm:p-5">
               <Slant className="bg-ep1 w-3 h-10 shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-navy">What the coach sees</p>

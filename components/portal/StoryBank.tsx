@@ -10,7 +10,7 @@ import { listSaved, deleteSaved, toAIError, type AIRequestError, type SavedItem 
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
 import { TOOL_LABELS, savedItemText } from "@/lib/savedText";
 import { isInternalRow } from "@/lib/workspace";
-import { PageHeader, Slant, toolHref } from "@/components/tool/kit";
+import { PageHeader, QuietButton, Slant, toolHref } from "@/components/tool/kit";
 
 function download(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
@@ -48,7 +48,7 @@ function bestLines(data: unknown, out: string[] = [], key = ""): string[] {
   return out;
 }
 
-const btn = "inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border border-navy/25 bg-white hover:border-navy text-sm font-medium text-navy disabled:opacity-60";
+const btn = "inline-flex items-center gap-1.5 min-h-10 px-3 rounded border-2 border-navy/30 bg-white hover:border-navy text-sm font-semibold text-navy disabled:opacity-60";
 
 export function StoryBank() {
   const [items, setItems] = useState<SavedItem[] | null>(null);
@@ -123,25 +123,20 @@ export function StoryBank() {
   return (
     <div>
       <PageHeader
-        tone="navy"
+        label="Your portal"
         title="My Story Bank"
-        icon={Bookmark}
-        idea={
-          <>
-            Everything you have kept from the tools: your plans, metaphors, opening lines and
-            practice sessions. &ldquo;Note down good lines when you hear them.&rdquo; This is where they live.
-          </>
-        }
+        idea={<>Everything you have kept from the tools. &ldquo;Note down good lines when you hear them.&rdquo; This is where they live.</>}
+        back={{ href: "/", label: "All episodes" }}
         aside={
           items && items.length > 0 ? (
-            <button type="button" onClick={downloadAll} className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border border-white/60 text-sm font-medium text-white hover:bg-white/10">
+            <QuietButton onClick={downloadAll}>
               <Download className="w-4 h-4" /> Download everything
-            </button>
+            </QuietButton>
           ) : undefined
         }
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 lg:py-12 space-y-12">
         {error && <AIErrorNotice error={error} onRetry={load} />}
 
         {!items && !error && (
@@ -153,7 +148,7 @@ export function StoryBank() {
         {items && items.length === 0 && (
           <div className="rounded-lg border border-dashed border-navy/25 bg-ep2-light p-6 text-base text-navy leading-relaxed">
             Nothing saved yet. Use the <strong>Save to Story Bank</strong> button in any tool, or start with the{" "}
-            <Link href="/episode/3-audience/content-tool" className="underline underline-offset-2 font-medium">
+            <Link href="/episode/3-audience/content-tool" className="underline underline-offset-2 font-semibold">
               Content Tool
             </Link>
             , which saves your plan as you go.
@@ -172,7 +167,7 @@ export function StoryBank() {
                   key={i}
                   type="button"
                   onClick={() => copy(`line${i}`, l.text)}
-                  className="group flex gap-3 text-left rounded-lg border border-navy/15 bg-white hover:border-navy p-4"
+                  className="group flex gap-3 text-left rounded border-2 border-navy bg-white hover:border-navy p-4"
                 >
                   <span className={`ss-skew ${SOURCE[l.tool]?.colour || "bg-navy"} w-2.5 shrink-0 self-stretch`} aria-hidden />
                   <span className="min-w-0">
@@ -209,7 +204,7 @@ export function StoryBank() {
                 const isOpen = open === it.id;
                 const text = savedItemText(it.tool, it.data);
                 return (
-                  <div key={it.id} className="rounded-lg border border-navy/15 bg-white">
+                  <div key={it.id} className="rounded border-2 border-navy bg-white">
                     <button
                       type="button"
                       onClick={() => setOpen(isOpen ? null : it.id)}

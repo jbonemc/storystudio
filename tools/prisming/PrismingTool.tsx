@@ -132,7 +132,7 @@ export function PrismingTool() {
           {hasResults && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this tool and start again? Anything saved to your Story Bank stays.")) {
                   clearDraft();
@@ -174,7 +174,7 @@ export function PrismingTool() {
                 <div className="flex items-start gap-3">
                   <span className="ss-skew bg-ep2 w-3 h-6 shrink-0 mt-1" aria-hidden />
                   <div>
-                    <h3 className="font-head font-extrabold tracking-wide text-lg sm:text-xl text-navy leading-snug">{p.stakeholder}</h3>
+                    <h3 className="ss-title text-navy leading-snug">{p.stakeholder}</h3>
                     {p.angle && <p className="text-base text-navy/80 mt-1 leading-relaxed">{p.angle}</p>}
                   </div>
                 </div>

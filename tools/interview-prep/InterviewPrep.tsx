@@ -250,7 +250,7 @@ export function InterviewPrep() {
             ))}
             {draft.messagesFrom && <p className="text-sm text-navy">{draft.messagesFrom}</p>}
             {!typedMessages.length && (
-              <button type="button" onClick={() => loadFromPlan(false)} className="min-h-10 text-sm font-medium text-navy underline underline-offset-2 text-left">
+              <button type="button" onClick={() => loadFromPlan(false)} className="min-h-10 text-sm font-semibold text-navy underline underline-offset-2 text-left">
                 Use the messages from my Content Tool plan
               </button>
             )}
@@ -269,7 +269,7 @@ export function InterviewPrep() {
           {(draft.briefing || draft.topic) && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this tool and start again? Your briefing will be removed. Anything saved to your Story Bank stays.")) {
                   clearDraft();
@@ -303,7 +303,7 @@ export function InterviewPrep() {
             >
               <Slant className={cn("w-3 h-8 shrink-0", active ? "bg-ep3" : "bg-ep3 border border-navy/30")} />
               <span className="min-w-0">
-                <span className="block font-head font-extrabold tracking-wide text-base sm:text-lg leading-tight">{s.title}</span>
+                <span className="block ss-title leading-tight">{s.title}</span>
                 <span className="block text-sm mt-0.5">{s.note}</span>
               </span>
             </button>

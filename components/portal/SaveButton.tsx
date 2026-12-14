@@ -59,7 +59,7 @@ export function SaveButton({ tool, title, data, label = "Save to Story Bank", cl
           type="button"
           onClick={handleSave}
           disabled={state === "saving"}
-          className="inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-navy border border-navy/25 hover:border-navy bg-white rounded-md px-3 transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-navy border border-navy/25 hover:border-navy bg-white rounded-md px-3 transition-colors disabled:opacity-60"
         >
           {state === "saving" ? (
             <Loader2 className="w-4 h-4 animate-spin" />

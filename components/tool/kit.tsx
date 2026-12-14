@@ -33,10 +33,10 @@ import { cn } from "@/lib/utils";
 export type EpisodeNumber = 1 | 2 | 3;
 
 /** Each tool takes its episode colour. Class names are written out so Tailwind keeps them. */
-export const EP: Record<EpisodeNumber, { solid: string; light: string; border: string; ring: string }> = {
-  1: { solid: "bg-ep1", light: "bg-ep1-light", border: "border-ep1", ring: "ring-ep1" },
-  2: { solid: "bg-ep2", light: "bg-ep2-light", border: "border-ep2", ring: "ring-ep2" },
-  3: { solid: "bg-ep3", light: "bg-ep3-light", border: "border-ep3", ring: "ring-ep3" },
+export const EP: Record<EpisodeNumber, { solid: string; light: string; border: string; ring: string; text: string; accent: string }> = {
+  1: { solid: "bg-ep1", light: "bg-ep1-light", border: "border-ep1", ring: "ring-ep1", text: "text-ep1", accent: "[--ss-accent:var(--color-ep1)]" },
+  2: { solid: "bg-ep2", light: "bg-ep2-light", border: "border-ep2", ring: "ring-ep2", text: "text-ep2", accent: "[--ss-accent:var(--color-ep2)]" },
+  3: { solid: "bg-ep3", light: "bg-ep3-light", border: "border-ep3", ring: "ring-ep3", text: "text-ep3", accent: "[--ss-accent:var(--color-ep3)]" },
 };
 
 const TOOL_INDEX = new Map(episodes.flatMap((e) => e.tools.map((t) => [t.id, { ...t, episode: e }] as const)));
@@ -58,54 +58,54 @@ export function Slant({ className, children }: { className?: string; children?: 
 export const WRAP = "max-w-6xl mx-auto px-4 sm:px-6";
 
 /**
- * The one page header. Its colour says where you are: navy for the portal's own
- * pages, the episode's solid colour for an episode, its light tint for a tool.
+ * The one page banner, the same size on every page: navy, with the page's one
+ * pastel as an 8px edge, a label and the parallelogram stack. Anything that
+ * varies (a long description, a status, stage buttons) sits in the strip below
+ * it, so the banner itself never changes height from page to page.
  */
 interface PageHeaderProps {
-  tone: "navy" | "solid" | "light";
   episode?: EpisodeNumber;
   title: string;
-  /** One or two sentences under the title. */
+  /** The caps label above the title, e.g. "Episode 2 / Story". */
+  label: string;
+  /** One short line under the title. */
   idea?: ReactNode;
-  /** A short line above the title, e.g. "Episode 2". */
-  kicker?: string;
-  icon?: React.ComponentType<{ className?: string }>;
-  back?: { href: string; label: string };
-  /** Sits to the right of the title, e.g. the draft status. */
+  back: { href: string; label: string };
+  /** Sits in the strip under the banner, on the right: e.g. the draft status. */
   aside?: ReactNode;
-  /** Sits under the title block, e.g. stage buttons. */
+  /** Sits in the strip under the banner, on the left: e.g. stage buttons. */
   children?: ReactNode;
 }
 
-export function PageHeader({ tone, episode = 1, title, idea, kicker, icon: Icon, back, aside, children }: PageHeaderProps) {
-  const navy = tone === "navy";
-  const big = tone !== "light";
+export function PageHeader({ episode = 2, title, label, idea, back, aside, children }: PageHeaderProps) {
   return (
-    <div className={cn(navy ? "bg-navy text-white" : tone === "solid" ? EP[episode].solid : cn(EP[episode].light, "border-b border-navy/10"), !navy && "text-navy")}>
-      <div className={cn(WRAP, big ? "py-8 sm:py-10" : "py-6")}>
-        {back && (
-          <Link href={back.href} className={cn("inline-flex items-center gap-1.5 text-sm font-medium mb-4 py-1 hover:underline underline-offset-4", navy ? "text-on-navy" : "text-navy")}>
-            <ArrowLeft className="w-4 h-4" /> {back.label}
-          </Link>
-        )}
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex items-start gap-4 min-w-0">
-            {Icon && (
-              <Slant className={cn(navy ? "bg-ep2" : tone === "solid" ? "bg-navy" : EP[episode].solid, "w-12 h-12 shrink-0 mt-0.5")}>
-                <Icon className={cn("w-5 h-5", tone === "solid" ? "text-white" : "text-navy")} />
-              </Slant>
-            )}
-            <div className="min-w-0">
-              {kicker && <p className={cn("text-sm font-semibold mb-1", navy ? "text-on-navy" : "text-navy")}>{kicker}</p>}
-              <h1 className={cn("leading-tight", big ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl")}>{title}</h1>
-              {idea && <div className={cn("mt-2 max-w-2xl leading-relaxed", big ? "text-base sm:text-lg" : "text-base", navy ? "text-on-navy" : "text-navy")}>{idea}</div>}
-            </div>
+    <>
+      <div className={cn("bg-navy text-white border-t-2 border-navy-light border-b-8 overflow-hidden", EP[episode].border)}>
+        <div className={cn(WRAP, "relative flex flex-col justify-center py-6 min-h-52 sm:min-h-60")}>
+          <div className="absolute inset-y-0 right-4 sm:right-6 hidden md:flex items-stretch gap-3" aria-hidden>
+            <span className={cn("ss-skew block w-10", EP[episode].solid)} />
+            <span className={cn("ss-skew block w-10 opacity-60", EP[episode].solid)} />
+            <span className={cn("ss-skew block w-10 opacity-30", EP[episode].solid)} />
           </div>
-          {aside}
+          <div className="relative md:pr-48">
+            <Link href={back.href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-navy hover:text-white py-1">
+              <ArrowLeft className="w-4 h-4" /> {back.label}
+            </Link>
+            <p className={cn("ss-label mt-4", EP[episode].text)}>{label}</p>
+            <h1 className="ss-h1 mt-2">{title}</h1>
+            {idea && <p className="text-base text-on-navy mt-3 max-w-2xl leading-normal md:line-clamp-2">{idea}</p>}
+          </div>
         </div>
-        {children}
       </div>
-    </div>
+      {(children || aside) && (
+        <div className="ss-strip bg-white border-b-2 border-navy">
+          <div className={cn(WRAP, "ss-strip-inner py-2 min-h-14 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap")}>
+            <div className="ss-strip-left min-w-0">{children}</div>
+            {aside}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -113,7 +113,8 @@ interface ShellProps {
   toolId: string;
   /** One line under the title: what this tool is for. */
   idea: string;
-  icon: React.ComponentType<{ className?: string }>;
+  /** No longer drawn: the banner carries the episode mark instead. */
+  icon?: React.ComponentType<{ className?: string }>;
   /** The slim left panel: what the participant gives the tool. */
   input: ReactNode;
   /** The wide side: the results. */
@@ -122,40 +123,39 @@ interface ShellProps {
   aside?: ReactNode;
 }
 
-export function ToolShell({ toolId, idea, icon, input, children, aside }: ShellProps) {
+export function ToolShell({ toolId, idea, input, children, aside }: ShellProps) {
   const tool = TOOL_INDEX.get(toolId);
   const ep = (tool?.episode.number || 1) as EpisodeNumber;
   return (
-    <div>
+    <div className={EP[ep].accent}>
       <PageHeader
-        tone="light"
         episode={ep}
+        label={`Episode ${ep} / ${tool?.episode.title || ""}`}
         title={tool?.title || ""}
         idea={idea}
-        icon={icon}
         aside={aside}
         back={{ href: `/episode/${tool?.episode.slug || ""}`, label: `Back to ${tool?.episode.title}` }}
       />
-      <div className={cn(WRAP, "py-6 lg:py-8 grid gap-6 lg:gap-10 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] items-start")}>
+      <div className={cn(WRAP, "py-8 lg:py-12 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] items-start")}>
         <aside className="lg:sticky lg:top-20 space-y-4">{input}</aside>
-        <main className="min-w-0 space-y-5">{children}</main>
+        <main className="min-w-0 space-y-6">{children}</main>
       </div>
     </div>
   );
 }
 
-/** A card that is a link: the one style for anything you click through to. */
-export const LINK_CARD = "group flex flex-col rounded-lg border border-navy/15 bg-white p-5 text-left transition-colors hover:border-navy";
+/** A card that is a link: the brand's content card (2px navy border, 8px episode bar). */
+export const LINK_CARD = "ss-card group flex flex-col px-6 pb-6 pt-8 sm:px-7 sm:pb-7 sm:pt-9 text-left";
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-lg border border-navy/15 bg-white p-4 sm:p-5", className)}>{children}</div>;
+  return <div className={cn("rounded border-2 border-navy bg-white p-5 sm:p-6", className)}>{children}</div>;
 }
 
 /** Shown on the wide side before there is a result. */
 export function Waiting({ episode, title, children }: { episode: EpisodeNumber; title: string; children?: ReactNode }) {
   return (
-    <div className={cn("rounded-lg border border-dashed border-navy/25 p-6 sm:p-8", EP[episode].light)}>
-      <p className="font-head font-extrabold tracking-wide text-navy text-lg">{title}</p>
+    <div className={cn("rounded border-2 border-dashed border-navy/40 p-6 sm:p-8", EP[episode].light)}>
+      <p className="ss-title text-navy">{title}</p>
       {children && <div className="text-base text-navy/80 mt-2 leading-relaxed max-w-xl space-y-2">{children}</div>}
     </div>
   );
@@ -177,7 +177,7 @@ export function PrimaryButton({
       {...props}
       disabled={props.disabled || busy}
       className={cn(
-        "inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-md bg-navy text-white text-base font-semibold hover:bg-navy-light transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded bg-navy text-white text-base font-semibold hover:bg-navy-light transition-colors disabled:opacity-45 disabled:cursor-not-allowed",
         className
       )}
     >
@@ -198,8 +198,8 @@ export function QuietButton({
       type="button"
       {...props}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 min-h-10 px-3 rounded-md border text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
-        active ? "border-navy bg-navy text-white" : "border-navy/25 bg-white text-navy hover:border-navy",
+        "inline-flex items-center justify-center gap-1.5 min-h-10 px-3.5 rounded border-2 border-navy text-sm font-semibold transition-colors disabled:opacity-45 disabled:cursor-not-allowed",
+        active ? "bg-navy text-white" : "bg-white text-navy hover:bg-navy hover:text-white",
         className
       )}
     >
@@ -298,8 +298,8 @@ export function MicButton({ onText, className }: { onText: (text: string) => voi
         aria-pressed={listening}
         title="Speak instead of typing. Your browser turns your speech into text; in Chrome that is done by Google."
         className={cn(
-          "inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border text-sm font-medium transition-colors",
-          listening ? "border-navy bg-navy text-white" : "border-navy/25 bg-white text-navy hover:border-navy"
+          "inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded border-2 border-navy text-sm font-semibold transition-colors",
+          listening ? "bg-navy text-white" : "bg-white text-navy hover:bg-navy hover:text-white"
         )}
       >
         {listening ? <Square className="w-3.5 h-3.5 fill-current" /> : <Mic className="w-4 h-4" />}
@@ -344,7 +344,7 @@ export function WorkField({ id, label, hint, value, onChange, placeholder, rows 
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
-        className="mt-2 w-full rounded-md border border-navy/25 bg-white px-3 py-2.5 text-base text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
+        className="mt-2 w-full rounded border-2 border-navy/30 focus:border-navy bg-white px-3 py-2.5 text-base text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
       />
       {fromProfile && (
         <p className="text-sm text-muted-ink mt-1">
@@ -358,7 +358,7 @@ export function WorkField({ id, label, hint, value, onChange, placeholder, rows 
       <div className="flex items-center gap-2 flex-wrap mt-2">
         {mic && <MicButton onText={add} />}
         {example && !value.trim() && (
-          <button type="button" onClick={() => onChange(example)} className="min-h-10 px-1 text-sm font-medium text-navy underline underline-offset-2">
+          <button type="button" onClick={() => onChange(example)} className="min-h-10 px-1 text-sm font-semibold text-navy underline underline-offset-2">
             Show me an example
           </button>
         )}
@@ -379,7 +379,7 @@ export function TextField({ id, label, hint, value, onChange, placeholder }: { i
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1.5 w-full min-h-11 rounded-md border border-navy/25 bg-white px-3 text-base text-navy placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy"
+        className="mt-1.5 w-full min-h-12 rounded border-2 border-navy/30 focus:border-navy bg-white px-3 text-base text-navy placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy"
       />
     </div>
   );
@@ -471,7 +471,7 @@ const DEFAULT_LINES: Record<AIStage, string> = {
 export function CoachStatus({ stage, lines }: { stage: AIStage | null; lines?: Partial<Record<AIStage, string>> }) {
   if (!stage) return null;
   return (
-    <p className="flex items-center gap-3 text-base font-medium text-navy" role="status" aria-live="polite">
+    <p className="flex items-center gap-3 text-base font-semibold text-navy" role="status" aria-live="polite">
       <span className="flex gap-1" aria-hidden>
         {[0, 1, 2].map((i) => (
           <span key={i} className="ss-skew block w-2.5 h-4 bg-navy animate-pulse" style={{ animationDelay: `${i * 180}ms` }} />
@@ -549,25 +549,25 @@ export function ResultCard({ episode, text, onText, label, size = "large", quote
 
   const type =
     size === "headline"
-      ? "font-head font-extrabold tracking-wide text-2xl sm:text-3xl leading-snug"
+      ? "ss-say text-2xl sm:text-3xl leading-snug"
       : size === "large"
-        ? "text-lg sm:text-xl leading-relaxed font-medium"
+        ? "text-lg sm:text-xl leading-relaxed"
         : "text-base leading-relaxed";
 
   return (
-    <article className={cn("rounded-lg border bg-white", pinned ? cn("border-navy ring-2", EP[episode].ring) : "border-navy/15", className)}>
+    <article className={cn("rounded border-2 border-navy bg-white", pinned && cn("ring-4", EP[episode].ring), className)}>
       <div className="p-4 sm:p-6">
         {(label || onPin) && (
           <div className="flex items-start justify-between gap-3 mb-3">
-            <div className="text-sm font-semibold text-navy min-w-0">{label}</div>
+            <div className="ss-label text-navy min-w-0 pt-1">{label}</div>
             {onPin && !writing && (
               <button
                 type="button"
                 onClick={onPin}
                 aria-pressed={!!pinned}
                 className={cn(
-                  "shrink-0 inline-flex items-center gap-1.5 min-h-10 px-3 rounded-md border text-sm font-medium",
-                  pinned ? "border-navy bg-navy text-white" : "border-navy/25 text-navy hover:border-navy"
+                  "shrink-0 inline-flex items-center gap-1.5 min-h-10 px-3.5 rounded border-2 border-navy text-sm font-semibold transition-colors",
+                  pinned ? "bg-navy text-white" : "bg-white text-navy hover:bg-navy hover:text-white"
                 )}
               >
                 {pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
@@ -615,7 +615,7 @@ export function ResultCard({ episode, text, onText, label, size = "large", quote
       </div>
 
       {!writing && !editing && (
-        <div className={cn("flex items-center gap-2 flex-wrap px-4 sm:px-6 py-3 border-t border-navy/10 rounded-b-lg", EP[episode].light)}>
+        <div className={cn("flex items-center gap-2 flex-wrap px-4 sm:px-6 py-3 border-t-2 border-navy", EP[episode].light)}>
           {onText && (
             <>
               <QuietButton
@@ -683,7 +683,7 @@ export function UseIn({ label, ...handover }: UseInProps) {
 /** Says where a carried line came from, at the receiving end. */
 export function ArrivedNote({ from, what, onDismiss }: { from: string; what: string; onDismiss?: () => void }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-md border border-navy/25 bg-white px-3 py-2.5 text-sm text-navy">
+    <div className="flex items-start justify-between gap-3 rounded border-2 border-navy/30 focus:border-navy bg-white px-3 py-2.5 text-sm text-navy">
       <span>
         {what} carried over from the <strong>{from}</strong>.
       </span>
@@ -699,10 +699,9 @@ export function ArrivedNote({ from, what, onDismiss }: { from: string; what: str
 /** One line of coaching on what to do with the result away from the screen. */
 export function NextStep({ episode, children }: { episode: EpisodeNumber; children: ReactNode }) {
   return (
-    <div className={cn("flex items-start gap-4 rounded-lg p-4 sm:p-5", EP[episode].light)}>
-      <Slant className={cn(EP[episode].solid, "w-3 h-10 shrink-0")} />
+    <div className={cn("flex items-start gap-4 rounded border-l-8 p-5 sm:p-6", EP[episode].light, EP[episode].border)}>
       <div>
-        <p className="text-sm font-semibold text-navy">What to do next, away from the screen</p>
+        <p className="ss-label text-navy">What to do next, away from the screen</p>
         <p className="text-base text-navy mt-1 leading-relaxed">{children}</p>
       </div>
     </div>
@@ -710,10 +709,10 @@ export function NextStep({ episode, children }: { episode: EpisodeNumber; childr
 }
 
 /** A small heading inside the results side. */
-export function SectionTitle({ children, note }: { children: ReactNode; note?: ReactNode }) {
+export function SectionTitle({ children, note, page }: { children: ReactNode; note?: ReactNode; page?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 flex-wrap">
-      <h2 className="text-xl text-navy">{children}</h2>
+      <h2 className={cn("text-navy", page ? "ss-h2" : "ss-h3")}>{children}</h2>
       {note && <span className="text-sm text-muted-ink">{note}</span>}
     </div>
   );

@@ -270,7 +270,7 @@ export function ShouldStatementTool() {
             (complete(s.checks) ? (
               <CheckList checks={s.checks} />
             ) : (
-              <div className="rounded-md border border-navy/25 bg-white p-3 flex items-center justify-between gap-3 flex-wrap">
+              <div className="rounded border-2 border-navy/30 bg-white p-3 flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-base text-navy">This wording has not been through the four checks yet.</p>
                 <QuietButton onClick={() => recheck(s)} disabled={checking !== null}>
                   {checking === s.id && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -345,7 +345,7 @@ export function ShouldStatementTool() {
           {(hasResults || chosen) && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this tool and start again? The statement you chose will be removed too. Anything saved to your Story Bank stays.")) {
                   clearDraft();
@@ -373,11 +373,11 @@ export function ShouldStatementTool() {
           <div className="ss-keep-card rounded-lg border-2 border-navy bg-white overflow-hidden">
             <div className="bg-ep2 px-5 sm:px-8 py-3 flex items-center gap-3">
               <Slant className="bg-navy w-3 h-6 shrink-0" />
-              <p className="font-head font-extrabold tracking-wide text-navy text-base">My introduction</p>
+              <p className="ss-title text-navy">My introduction</p>
             </div>
             <div className="px-5 sm:px-8 py-6 sm:py-8">
               <p className="text-lg sm:text-xl text-navy leading-relaxed">My name is {name || "[your name]"} and I believe that</p>
-              <p className="font-head font-extrabold tracking-wide text-navy text-2xl sm:text-4xl leading-snug my-3">
+              <p className="ss-say text-navy text-2xl sm:text-4xl leading-snug my-3">
                 {forFormula(chosen.statement)}.
               </p>
               <p className="text-lg sm:text-xl text-navy leading-relaxed">I work for {organisation || "[your organisation]"}.</p>

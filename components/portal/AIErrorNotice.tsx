@@ -23,7 +23,7 @@ export function AIErrorNotice({ error, onRetry }: Props) {
           {error.needsSignIn ? (
             <a
               href="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-navy underline underline-offset-2"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy underline underline-offset-2"
             >
               <LogIn className="w-3.5 h-3.5" /> Sign in again
             </a>
@@ -32,7 +32,7 @@ export function AIErrorNotice({ error, onRetry }: Props) {
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-navy underline underline-offset-2"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy underline underline-offset-2"
               >
                 <RotateCw className="w-3.5 h-3.5" /> Try again
               </button>

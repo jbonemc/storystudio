@@ -364,16 +364,15 @@ export function ContentToolPage() {
     <>
       <div className="print:hidden">
         <PageHeader
-          tone="light"
           episode={3}
+          label="Episode 3 / Audience"
           title="Content Tool"
-          icon={Target}
           idea="Why, Who, a Should Statement, three messages with their proof, and your Watchout: 13 items that can convince anyone of anything."
           back={{ href: "/episode/3-audience", label: "Back to Audience" }}
           aside={<SaveIndicator status={status} />}
         >
           {!resumeOffer && (
-            <nav className="flex gap-2 flex-wrap mt-4" aria-label="Stages">
+            <nav className="flex gap-2 flex-wrap" aria-label="Stages">
               <QuietButton active={stage === 0} onClick={() => goStage(0)}>
                 Start
               </QuietButton>
@@ -400,8 +399,8 @@ export function ContentToolPage() {
               <Loader2 className="w-4 h-4 animate-spin" /> Looking for your plan...
             </p>
           ) : resumeOffer ? (
-            <div className="max-w-xl rounded-lg border border-navy/25 bg-white p-5 space-y-3">
-              <p className="font-head font-extrabold tracking-wide text-lg text-navy">Pick up where you left off?</p>
+            <div className="max-w-xl rounded border-2 border-navy bg-white p-5 space-y-3">
+              <p className="ss-title text-navy">Pick up where you left off?</p>
               <p className="text-base text-navy leading-relaxed">
                 {resumeOffer.title}{" "}
                 <span className="text-muted-ink">
@@ -434,7 +433,7 @@ export function ContentToolPage() {
                         you give, the more specific the help. Then choose how you want to work.
                       </p>
                     </div>
-                    <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5 space-y-3">
+                    <div className="rounded border-2 border-navy bg-white p-4 sm:p-5 space-y-3">
                       <WorkField
                         id="plan-documents"
                         label="Your project, in your words"
@@ -467,7 +466,7 @@ export function ContentToolPage() {
                                   type="button"
                                   onClick={() => bringIn(l)}
                                   disabled={brought(l.text)}
-                                  className="flex w-full items-start gap-2 text-left rounded-md border border-navy/25 bg-white px-3 py-2.5 text-base text-navy leading-relaxed disabled:opacity-70"
+                                  className="flex w-full items-start gap-2 text-left rounded border-2 border-navy/30 bg-white px-3 py-2.5 text-base text-navy leading-relaxed disabled:opacity-70"
                                 >
                                   {brought(l.text) && <Check className="w-4 h-4 mt-1 shrink-0" />}
                                   <span>
@@ -483,8 +482,8 @@ export function ContentToolPage() {
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="rounded-lg border border-navy/25 bg-white p-5 space-y-3 flex flex-col">
-                        <p className="font-head font-extrabold tracking-wide text-lg text-navy">Draft it for me</p>
+                      <div className="rounded border-2 border-navy bg-white p-5 space-y-3 flex flex-col">
+                        <p className="ss-title text-navy">Draft it for me</p>
                         <p className="text-base text-navy/80 leading-relaxed flex-1">
                           Your coach writes a first version of the whole plan from your description,
                           clearly marked as a draft. You then improve it part by part, in your own
@@ -495,8 +494,8 @@ export function ContentToolPage() {
                         </PrimaryButton>
                         {state.documents.trim().length < 40 && <p className="text-sm text-muted-ink">Add a few sentences about your project first.</p>}
                       </div>
-                      <div className="rounded-lg border border-navy/25 bg-white p-5 space-y-3 flex flex-col">
-                        <p className="font-head font-extrabold tracking-wide text-lg text-navy">I will write it myself</p>
+                      <div className="rounded border-2 border-navy bg-white p-5 space-y-3 flex flex-col">
+                        <p className="ss-title text-navy">I will write it myself</p>
                         <p className="text-base text-navy/80 leading-relaxed flex-1">
                           You write each part and your coach offers suggestions beside your text,
                           to use, edit or ignore. Start anywhere: if you already know your three
@@ -535,7 +534,7 @@ export function ContentToolPage() {
                 )}
               </main>
 
-              <aside className="hidden lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto rounded-lg border border-navy/15 bg-white p-4">
+              <aside className="hidden lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto rounded border-2 border-navy bg-white p-4">
                 {planPane}
               </aside>
             </div>
@@ -554,7 +553,7 @@ export function ContentToolPage() {
           <div className="lg:hidden fixed inset-0 z-50 bg-navy/40" role="dialog" aria-modal="true" aria-label="Your plan">
             <div className="absolute inset-x-0 bottom-0 top-12 bg-white rounded-t-xl overflow-y-auto p-4">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setSheet(false)} className="min-h-11 px-3 inline-flex items-center gap-1.5 text-base font-medium text-navy">
+                <button type="button" onClick={() => setSheet(false)} className="min-h-11 px-3 inline-flex items-center gap-1.5 text-base font-semibold text-navy">
                   <X className="w-4 h-4" /> Close
                 </button>
               </div>
@@ -568,14 +567,14 @@ export function ContentToolPage() {
           <div className="fixed inset-0 z-[60] bg-navy text-white overflow-y-auto" role="dialog" aria-modal="true" aria-label="Cue card">
             <div className="max-w-3xl mx-auto px-5 py-6 sm:py-10 space-y-8">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setCue(false)} className="min-h-11 px-3 inline-flex items-center gap-1.5 text-base font-medium text-white border border-white/40 rounded-md">
+                <button type="button" onClick={() => setCue(false)} className="min-h-11 px-3 inline-flex items-center gap-1.5 text-base font-semibold text-white border border-white/40 rounded-md">
                   <X className="w-4 h-4" /> Close
                 </button>
               </div>
               {should.trim() && (
                 <div>
                   <p className="text-base text-on-navy">Should Statement</p>
-                  <p className="font-head font-extrabold tracking-wide text-3xl sm:text-5xl leading-tight mt-2">{should}</p>
+                  <p className="ss-say text-3xl sm:text-5xl leading-tight mt-2">{should}</p>
                 </div>
               )}
               {state.messages.map((m, i) =>
@@ -594,7 +593,7 @@ export function ContentToolPage() {
       {/* The one-page plan, for printing or saving as a PDF. */}
       <div className="hidden print:block text-navy">
         <div className="flex items-end justify-between border-b-2 border-navy pb-2 mb-3">
-          <p className="font-head font-extrabold tracking-wide text-xl">Content Tool plan</p>
+          <p className="ss-title">Content Tool plan</p>
           <p className="text-sm">
             {[profile.name, profile.organisation].filter(Boolean).join(", ")}
             {profile.name || profile.organisation ? " · " : ""}Story Studio, storystudio.ie

@@ -7,19 +7,13 @@ interface Props {
 
 export function DownloadCard({ download }: Props) {
   return (
-    <a
-      href={download.href}
-      download={download.filename}
-      className="flex items-start gap-4 rounded-lg border border-navy/15 bg-white p-5 transition-colors hover:border-navy"
-    >
-      <span className="ss-skew inline-flex items-center justify-center w-10 h-10 shrink-0 bg-navy">
-        <span className="inline-flex [transform:skewX(11deg)]">
-          <Download className="w-5 h-5 text-white" />
+    <a href={download.href} download={download.filename} className="ss-card group flex flex-col px-6 pb-6 pt-8 sm:px-7 sm:pb-7 sm:pt-9">
+      <span className="ss-title text-navy">{download.title}</span>
+      <span className="text-base text-navy mt-2 leading-normal flex-1">{download.description}</span>
+      <span className="pt-6">
+        <span className="ss-link inline-flex items-center gap-1.5 text-base">
+          <Download className="w-4 h-4" /> Download
         </span>
-      </span>
-      <span>
-        <span className="block font-head font-extrabold tracking-wide text-lg text-navy">{download.title}</span>
-        <span className="block text-base text-navy mt-1 leading-relaxed">{download.description}</span>
       </span>
     </a>
   );

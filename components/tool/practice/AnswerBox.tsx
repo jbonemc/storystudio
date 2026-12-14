@@ -195,7 +195,7 @@ export function AnswerBox({ limitSeconds, setting, onSubmit, submitLabel = "That
   const over = ring.used > 1;
 
   return (
-    <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-6 space-y-4">
+    <div className="rounded border-2 border-navy bg-white p-4 sm:p-6 space-y-4">
       <div className="flex items-center gap-4 sm:gap-6">
         <Ring {...ring} />
         <div className="min-w-0 space-y-3">
@@ -244,7 +244,7 @@ export function AnswerBox({ limitSeconds, setting, onSubmit, submitLabel = "That
           maxLength={3000}
           disabled={sending}
           placeholder={supported ? "Press “Answer out loud”, or start typing." : "Start typing."}
-          className="mt-2 w-full rounded-md border border-navy/25 bg-white px-3 py-2.5 text-lg text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
+          className="mt-2 w-full rounded border-2 border-navy/30 bg-white px-3 py-2.5 text-lg text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
         />
         {interim && (
           <p className="text-base text-muted-ink mt-1" aria-hidden>

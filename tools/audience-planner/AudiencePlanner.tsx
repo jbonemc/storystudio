@@ -149,7 +149,7 @@ function Tick({ id, checked, onChange, disabled, children }: { id: string; check
 
 function Column({ title, when, children }: { title: string; when: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-navy/15 bg-white p-4 space-y-4">
+    <div className="rounded border-2 border-navy bg-white p-4 space-y-4">
       <div className="flex items-center gap-3">
         <Slant className="bg-ep3 w-3 h-8 shrink-0" />
         <div>
@@ -190,7 +190,7 @@ function RoomCard({ title, side, lit }: { title: string; side?: Signs; lit?: boo
       {side?.action && (
         <div className="mt-4 rounded-md bg-ep3 px-4 py-3 sm:mt-auto">
           <p className="text-sm font-semibold text-navy">Then do this</p>
-          <p className="text-base font-medium text-navy mt-0.5 leading-relaxed">{side.action}</p>
+          <p className="text-base font-semibold text-navy mt-0.5 leading-relaxed">{side.action}</p>
         </div>
       )}
     </div>
@@ -233,7 +233,7 @@ function PocketCard({ card }: { card: Pocket }) {
     <div className="rounded-lg border-2 border-navy bg-white p-5 space-y-4 text-navy">
       <div>
         <p className="text-sm font-semibold">The ask</p>
-        <p className="font-head font-extrabold tracking-wide text-xl leading-snug mt-1">{card.ask}</p>
+        <p className="ss-say text-xl leading-snug mt-1">{card.ask}</p>
       </div>
       {card.line && (
         <div>
@@ -404,7 +404,7 @@ export function AudiencePlanner() {
             <button
               type="button"
               onClick={() => set({ situation: EXAMPLES.meeting, audience: EXAMPLES.meetingWho, goal: EXAMPLES.meetingGoal })}
-              className="min-h-10 px-1 text-sm font-medium text-navy underline underline-offset-2"
+              className="min-h-10 px-1 text-sm font-semibold text-navy underline underline-offset-2"
             >
               Show me an example
             </button>
@@ -423,7 +423,7 @@ export function AudiencePlanner() {
           </PrimaryButton>
           {draft.plan && !job.running && <p className="text-sm text-muted-ink">Planning again replaces the plan and clears your ticks. Your note is kept.</p>}
           {(draft.plan || !blank) && (
-            <button type="button" className="text-sm font-medium text-navy underline underline-offset-2 min-h-10" onClick={startAgain}>
+            <button type="button" className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10" onClick={startAgain}>
               Start again
             </button>
           )}
@@ -473,7 +473,7 @@ export function AudiencePlanner() {
             const found = applies.get(b.key);
             if (!found?.risk && !found?.move) return null;
             return (
-              <div key={b.key} className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+              <div key={b.key} className="rounded border-2 border-navy bg-white p-4 sm:p-5">
                 <h3 className="text-lg text-navy">{b.label}</h3>
                 <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-2">
                   {found.risk && <Block label="The risk">{found.risk}</Block>}
@@ -502,7 +502,7 @@ export function AudiencePlanner() {
                 </div>
               )}
               {findOut.length > 0 && (
-                <a href="#find-out" className="inline-flex items-center min-h-10 text-base font-medium text-navy underline underline-offset-2">
+                <a href="#find-out" className="inline-flex items-center min-h-10 text-base font-semibold text-navy underline underline-offset-2">
                   {findOut.length === 1 ? "One thing to find out first" : `${findOut.length} things to find out first`}
                 </a>
               )}
@@ -512,7 +512,7 @@ export function AudiencePlanner() {
               {plan.opening?.line && (
                 <div>
                   <p className="text-sm font-semibold text-navy">Your first line</p>
-                  <p className="mt-1 text-lg font-medium text-navy leading-relaxed">&ldquo;{plan.opening.line}&rdquo;</p>
+                  <p className="mt-1 text-lg font-semibold text-navy leading-relaxed">&ldquo;{plan.opening.line}&rdquo;</p>
                   {finished && (
                     <div className="mt-2">
                       <CopyButton text={plan.opening.line} />

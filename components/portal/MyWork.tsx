@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { UserRound } from "lucide-react";
 import { useProfile } from "@/lib/workspace";
 import { DraftNote, PageHeader, Panel, TextField, WorkField, WRAP } from "@/components/tool/kit";
 import { cn } from "@/lib/utils";
@@ -15,12 +14,12 @@ export function MyWork() {
   return (
     <div>
       <PageHeader
-        tone="navy"
+        label="Your portal"
         title="My work"
-        icon={UserRound}
-        idea="Describe your work once. Every tool then opens with it already filled in, and you can change it inside any tool without changing it here."
+        idea="Describe your work once. Every tool then opens with it already filled in."
+        back={{ href: "/", label: "All episodes" }}
       />
-      <div className={cn(WRAP, "py-8")}>
+      <div className={cn(WRAP, "py-8 lg:py-12")}>
         <div className="max-w-3xl space-y-6">
       <Panel className="space-y-5">
         <WorkField
@@ -39,7 +38,7 @@ export function MyWork() {
         </div>
         <div className="flex items-center justify-between gap-3 flex-wrap min-h-6">
           {ready ? <DraftNote status={status} /> : <span className="text-sm text-muted-ink">Loading...</span>}
-          <Link href="/" className="text-sm font-medium text-navy underline underline-offset-2">
+          <Link href="/" className="ss-link text-sm">
             Back to the tools
           </Link>
         </div>
@@ -47,7 +46,8 @@ export function MyWork() {
 
       <p className="text-sm text-muted-ink leading-relaxed">
         This is kept with your account so it is here next time, on any device. Only you can see it.
-        It is sent to the AI coach when you use a tool, so leave out anything confidential.
+        It is sent to the AI coach when you use a tool, so leave out anything confidential. You can
+        change it inside any tool without changing it here.
       </p>
         </div>
       </div>

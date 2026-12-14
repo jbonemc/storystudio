@@ -173,7 +173,7 @@ export function OppositesTool() {
     const expected = o.expected || usualMessage;
     return (
       <div key={o.id} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-stretch">
-        <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+        <div className="rounded border-2 border-navy bg-white p-4 sm:p-5">
           <p className="text-sm font-semibold text-muted-ink">What your audience expects you to say</p>
           {expected && <p className="text-base text-muted-ink leading-relaxed mt-2">{expected}</p>}
         </div>
@@ -272,7 +272,7 @@ export function OppositesTool() {
           {(hasResults || draft.pinned.length > 0) && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this tool and start again? Your pinned opposites will be removed too. Anything saved to your Story Bank stays.")) {
                   clearDraft();

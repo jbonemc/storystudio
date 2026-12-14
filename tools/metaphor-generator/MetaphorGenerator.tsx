@@ -242,7 +242,7 @@ export function MetaphorGenerator() {
           {(hasResults || draft.pinned.length > 0) && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this tool and start again? Your pinned metaphors will be removed too. Anything saved to your Story Bank stays.")) {
                   clearDraft();
@@ -302,7 +302,7 @@ export function MetaphorGenerator() {
               <p className="text-base text-navy">
                 I read this as <strong>{draft.read.replace(/^I read this as\s*/i, "").replace(/\.$/, "")}</strong>.{" "}
                 {!correcting && (
-                  <button type="button" className="underline underline-offset-2 font-medium" onClick={() => setCorrecting(true)}>
+                  <button type="button" className="underline underline-offset-2 font-semibold" onClick={() => setCorrecting(true)}>
                     Not quite?
                   </button>
                 )}

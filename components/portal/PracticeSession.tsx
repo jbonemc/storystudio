@@ -341,7 +341,7 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
     <div>
       <div className="bg-ep3-light border-b border-navy/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-x-4 gap-y-2 flex-wrap">
-          <button type="button" onClick={exit} className="inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-navy hover:underline underline-offset-2">
+          <button type="button" onClick={exit} className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-navy hover:underline underline-offset-2">
             <ArrowLeft className="w-4 h-4" /> {state.view === "summary" ? "Back to the set-up" : "Stop and change the set-up"}
           </button>
           <div className="flex items-center gap-3 flex-wrap">
@@ -373,12 +373,12 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
               {currentQuestion ? (
                 <>
                   {state.retrying && <p className="text-sm font-semibold text-navy">Another go at the same question. Use the one change.</p>}
-                  <p className="font-head font-extrabold text-navy text-2xl sm:text-4xl leading-snug sm:leading-tight" aria-live="polite">
+                  <p className="ss-say text-navy text-2xl sm:text-4xl leading-snug sm:leading-tight" aria-live="polite">
                     {currentQuestion}
                   </p>
                   <AnswerBox key={`${answered}-${state.retrying ? "again" : "first"}-${currentQuestion.length}`} limitSeconds={config.limitSeconds} setting={config.setting} onSubmit={submit} />
                   {!state.retrying && (
-                    <button type="button" onClick={another} className="min-h-10 text-sm font-medium text-navy underline underline-offset-2">
+                    <button type="button" onClick={another} className="min-h-10 text-sm font-semibold text-navy underline underline-offset-2">
                       Ask me a different question
                     </button>
                   )}
@@ -416,7 +416,7 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
                 That was {QUESTION_LABELS[lastTurn.type]}.
               </p>
             )}
-            <p className="font-head font-extrabold text-navy text-xl sm:text-2xl leading-snug">{lastTurn.q}</p>
+            <p className="ss-say text-navy text-xl sm:text-2xl leading-snug">{lastTurn.q}</p>
 
             <TurnCoaching
               turn={lastTurn}
@@ -428,7 +428,7 @@ export function PracticeSession({ config, state, onState, onExit, onAgain, aside
             {!lastTurn.feedback && live?.index === lastIndex && live.error && <AIErrorNotice error={live.error} onRetry={() => coach(lastIndex, lastTurn, state.turns.slice(0, lastIndex))} />}
 
             {lastTurn.earlier && lastTurn.earlier.length > 0 && (
-              <details className="rounded-md border border-navy/15 bg-white px-4 py-3">
+              <details className="rounded border-2 border-navy/30 bg-white px-4 py-3">
                 <summary className="text-sm font-semibold text-navy cursor-pointer min-h-10 flex items-center">
                   Your earlier {lastTurn.earlier.length === 1 ? "go" : `${lastTurn.earlier.length} goes`} at this question
                 </summary>
@@ -484,7 +484,7 @@ function Reminders({ items, title, note }: { items: Reminder[]; title: string; n
   const [open, setOpen] = useState<string | null>(null);
   const shown = items.find((r) => r.id === open);
   return (
-    <section className="rounded-lg border border-navy/15 bg-white p-4">
+    <section className="rounded border-2 border-navy bg-white p-4">
       <h2 className="text-base text-navy">{title}</h2>
       <p className="text-sm text-muted-ink mt-1">{note}</p>
       <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 mt-3">
@@ -514,7 +514,7 @@ function Messages({ list }: { list: string[] }) {
   const messages = list.filter((m) => m.trim());
   if (!messages.length) return null;
   return (
-    <section className="rounded-lg border border-navy/15 bg-white p-4">
+    <section className="rounded border-2 border-navy bg-white p-4">
       <h2 className="text-base text-navy">Your messages</h2>
       <ul className="mt-2 space-y-2">
         {messages.map((m, i) => (
@@ -588,7 +588,7 @@ function TurnCoaching({ turn, feedback, writing, stage, config }: CoachingProps)
               </span>
             )}
             {calledFor && calledFor !== used && <span className="inline-flex items-center rounded-sm border border-navy text-navy bg-white text-sm font-semibold px-2.5 py-1">This question called for: {calledFor}</span>}
-            {!used && done && config.mode === "qa" && <span className="inline-flex items-center rounded-sm border border-navy/40 text-navy bg-white text-sm font-medium px-2.5 py-1">No technique used</span>}
+            {!used && done && config.mode === "qa" && <span className="inline-flex items-center rounded-sm border border-navy/40 text-navy bg-white text-sm font-semibold px-2.5 py-1">No technique used</span>}
           </div>
           {f.technique?.line && <p className="text-lg text-navy leading-relaxed">{f.technique.line}</p>}
         </div>
@@ -607,7 +607,7 @@ function TurnCoaching({ turn, feedback, writing, stage, config }: CoachingProps)
         </div>
       )}
       {f.betterAnswer && (
-        <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+        <div className="rounded border-2 border-navy bg-white p-4 sm:p-5">
           <h3 className="text-sm text-navy">A stronger version, in your words and with your facts</h3>
           <p className="text-lg text-navy leading-relaxed mt-2 whitespace-pre-wrap">
             “{f.betterAnswer}
@@ -636,7 +636,7 @@ interface CloseProps {
 
 function Tile({ label, value, before }: { label: string; value: string; before?: string }) {
   return (
-    <div className="rounded-lg border border-navy/15 bg-white p-4">
+    <div className="rounded border-2 border-navy bg-white p-4">
       <p className="text-sm font-semibold text-navy">{label}</p>
       <p className="font-head font-extrabold text-navy text-2xl mt-1">{value}</p>
       {before && <p className="text-sm text-muted-ink mt-1">{before}</p>}
@@ -679,7 +679,7 @@ function SessionClose({ config, state, summing, onRetrySummary, saving, saveProb
       {qa && (
         <section className="space-y-3">
           <SectionTitle note="Counted from the coaching on each answer.">The techniques you reached for</SectionTitle>
-          <ul className="rounded-lg border border-navy/15 bg-white divide-y divide-navy/10">
+          <ul className="rounded border-2 border-navy bg-white divide-y divide-navy/10">
             {TECHNIQUES.map((t) => {
               const n = stats.techniques[t.id] || 0;
               const then = before?.techniques?.[t.id];
@@ -713,18 +713,18 @@ function SessionClose({ config, state, summing, onRetrySummary, saving, saveProb
                 <Slant className="bg-ep3 w-3 h-6 shrink-0" />
                 The one habit to practise
               </p>
-              <p className="font-head font-extrabold text-xl sm:text-2xl leading-snug mt-3">{s.habit}</p>
+              <p className="ss-say text-xl sm:text-2xl leading-snug mt-3">{s.habit}</p>
               <p className="text-sm mt-3">Your next session starts from this.</p>
             </div>
           )}
           {s.progress && (
-            <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+            <div className="rounded border-2 border-navy bg-white p-4 sm:p-5">
               <h3 className="text-sm text-navy">Since last time</h3>
               <p className="text-lg text-navy leading-relaxed mt-1">{s.progress}</p>
             </div>
           )}
           {s.strengths.length > 0 && (
-            <div className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5">
+            <div className="rounded border-2 border-navy bg-white p-4 sm:p-5">
               <h3 className="text-sm text-navy">What you did well</h3>
               <ul className="mt-2 space-y-2">
                 {s.strengths.map((x, i) => (
@@ -741,7 +741,7 @@ function SessionClose({ config, state, summing, onRetrySummary, saving, saveProb
             {state.savedId && saving === "idle" && (
               <>
                 <BookmarkCheck className="w-5 h-5" aria-hidden /> Saved to your Story Bank.{" "}
-                <Link href="/story-bank" className="underline underline-offset-2 font-medium">
+                <Link href="/story-bank" className="underline underline-offset-2 font-semibold">
                   Open Story Bank
                 </Link>
               </>
@@ -777,7 +777,7 @@ function SessionClose({ config, state, summing, onRetrySummary, saving, saveProb
       <section className="space-y-3">
         <SectionTitle>Every answer, with its coaching</SectionTitle>
         {state.turns.map((t, i) => (
-          <details key={i} className="rounded-lg border border-navy/15 bg-white">
+          <details key={i} className="rounded border-2 border-navy bg-white">
             <summary className="px-4 py-3 text-base font-semibold text-navy cursor-pointer leading-relaxed">{t.q}</summary>
             <div className="px-4 pb-4 pt-1 border-t border-navy/10">
               {QUESTION_LABELS[t.type] && <p className="text-sm text-muted-ink my-2">This was {QUESTION_LABELS[t.type]}.</p>}

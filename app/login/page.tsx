@@ -172,7 +172,7 @@ export default function LoginPage() {
               placeholder="you@example.com"
               required
               autoComplete="email"
-              className="mt-1.5 w-full min-h-11 rounded-md border border-navy/25 bg-white px-3 text-base text-navy placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy"
+              className="mt-1.5 w-full min-h-12 rounded border-2 border-navy/30 focus:border-navy bg-white px-3 text-base text-navy placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy"
             />
           </div>
           {error && <p className={AUTH_ERROR}>{error}</p>}
@@ -188,7 +188,7 @@ export default function LoginPage() {
             <h2 className={AUTH_TITLE}>Fair use agreement</h2>
             <p className={AUTH_TEXT}>Please review and accept before continuing.</p>
           </div>
-          <div className="rounded-md border border-navy/15 bg-ep1-light p-4 max-h-64 overflow-y-auto text-sm text-navy leading-relaxed space-y-3">
+          <div className="rounded border-2 border-navy bg-ep2-light p-4 max-h-64 overflow-y-auto text-sm text-navy leading-relaxed space-y-3">
             <p>
               <strong>Access period:</strong> Your access is valid for 12 months from the date your
               email was registered. After this period, access may be extended at the discretion of
@@ -243,7 +243,7 @@ export default function LoginPage() {
                 value={digit}
                 onChange={(e) => handleCodeInput(i, e.target.value)}
                 onKeyDown={(e) => handleCodeKeyDown(i, e)}
-                className="w-full min-w-0 h-12 rounded-md border border-navy/25 bg-white text-center text-xl font-head font-extrabold text-navy focus-visible:outline-2 focus-visible:outline-navy"
+                className="w-full min-w-0 h-12 rounded border-2 border-navy/30 focus:border-navy bg-white text-center text-xl font-head font-extrabold text-navy focus-visible:outline-2 focus-visible:outline-navy"
               />
             ))}
           </div>

@@ -18,16 +18,16 @@ export function AuthShell({ children }: { children: ReactNode }) {
               className="w-full max-w-[300px] h-auto"
             />
           </h1>
-          <p className="text-on-navy text-base mt-3">Participant portal</p>
+          <p className="ss-label text-ep2 mt-4">Participant portal</p>
         </div>
-        <div className="rounded-lg bg-white p-6 sm:p-8 text-navy">{children}</div>
+        <div className="rounded bg-white border-t-8 border-ep2 p-6 sm:p-8 text-navy">{children}</div>
         <p className="text-on-navy text-sm mt-6">Story Studio by Whipsmart Media</p>
       </div>
     </div>
   );
 }
 
-export const AUTH_TITLE = "text-xl text-navy";
-export const AUTH_TEXT = "text-base text-navy leading-relaxed mt-1";
+export const AUTH_TITLE = "ss-h2 text-navy";
+export const AUTH_TEXT = "text-base text-navy mt-2";
 export const AUTH_ERROR = "text-sm text-red-800";
-export const AUTH_LINK = "inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-navy underline underline-offset-4";
+export const AUTH_LINK = "ss-link inline-flex items-center gap-1.5 text-sm";

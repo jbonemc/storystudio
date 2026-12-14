@@ -43,13 +43,13 @@ export function BriefingSheet({ briefing, messages, inferred, setup, format, top
 
   return (
     <>
-      <article className="rounded-lg border border-navy/15 bg-white overflow-hidden">
+      <article className="rounded border-2 border-navy bg-white overflow-hidden">
         <header className="bg-navy text-white px-4 sm:px-6 py-4 sm:py-5">
           <p className="text-sm font-semibold flex items-center gap-3">
             <Slant className="bg-ep3 w-3 h-6 shrink-0" />
             Your briefing
           </p>
-          <p className="font-head font-extrabold text-xl sm:text-2xl leading-snug mt-2">{setup}</p>
+          <p className="ss-say text-xl sm:text-2xl leading-snug mt-2">{setup}</p>
         </header>
 
         {shown.length > 0 && (
@@ -62,7 +62,7 @@ export function BriefingSheet({ briefing, messages, inferred, setup, format, top
               {shown.map((m, i) => (
                 <li key={i} className="rounded-md bg-white border border-navy/20 p-3">
                   <p className="text-sm font-semibold text-navy">{ORDINALS[i] || "Also"}</p>
-                  <p className="text-base sm:text-lg font-medium text-navy leading-snug mt-1">{m}</p>
+                  <p className="text-base sm:text-lg font-semibold text-navy leading-snug mt-1">{m}</p>
                 </li>
               ))}
             </ol>
@@ -101,7 +101,7 @@ export function BriefingSheet({ briefing, messages, inferred, setup, format, top
                 {blocks.map((b, i) => (
                   <div key={i} className="rounded-md border border-navy/20 overflow-hidden">
                     <p className="bg-ep3-light px-3 py-2.5 text-base font-semibold text-navy leading-snug">
-                      <span className="block text-sm font-medium">If they ask</span>
+                      <span className="block text-sm font-semibold">If they ask</span>
                       {b.scenario}
                     </p>
                     <dl className="px-3 py-3 space-y-2.5">

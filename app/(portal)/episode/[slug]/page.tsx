@@ -15,30 +15,26 @@ function CoreIdeas({ episode }: { episode: Episode }) {
   const [open, setOpen] = useState<number | null>(null);
 
   return (
-    <section className={cn(WRAP, "py-12 sm:py-14")}>
-      <SectionTitle note="Press one to read it in full">Core ideas</SectionTitle>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 items-start">
+    <section className={cn(WRAP, "py-16 sm:py-24")}>
+      <SectionTitle page note="Press one to read it in full">
+        Core ideas
+      </SectionTitle>
+      <div className="mt-8 border-t-2 border-navy">
         {episode.coreIdeas.map((idea, idx) => {
           const active = open === idx;
           return (
-            <button
-              key={idx}
-              type="button"
-              aria-expanded={active}
-              onClick={() => setOpen(active ? null : idx)}
-              className={cn(
-                "w-full text-left rounded-lg border p-5 transition-colors",
-                active ? cn("border-navy", EP[n].light) : "border-navy/15 bg-white hover:border-navy"
-              )}
-            >
-              <span className={cn("ss-skew block w-8 h-3", EP[n].solid)} aria-hidden />
-              <span className="block font-head font-extrabold tracking-wide text-lg text-navy mt-3">{idea.title}</span>
-              <span className={cn("block text-base text-navy mt-1 leading-relaxed", !active && "line-clamp-2")}>{idea.description}</span>
-              <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy">
-                {active ? "Close" : "Read it"}
-                <ChevronDown className={cn("w-4 h-4 transition-transform", active && "rotate-180")} />
-              </span>
-            </button>
+            <div key={idx} className={cn("border-b-2 border-navy", active && EP[n].light)}>
+              <button
+                type="button"
+                aria-expanded={active}
+                onClick={() => setOpen(active ? null : idx)}
+                className="w-full flex items-center justify-between gap-4 text-left py-4 px-2 sm:px-4"
+              >
+                <span className="ss-title text-navy">{idea.title}</span>
+                <ChevronDown className={cn("w-5 h-5 shrink-0 text-navy transition-transform", active && "rotate-180")} />
+              </button>
+              {active && <p className="text-base text-navy max-w-3xl px-2 sm:px-4 pb-6">{idea.description}</p>}
+            </div>
           );
         })}
       </div>
@@ -54,30 +50,37 @@ export default function EpisodePage() {
   const n = episode.number as EpisodeNumber;
 
   return (
-    <div>
+    <div className={EP[n].accent}>
       <PageHeader
-        tone="solid"
         episode={n}
-        kicker={`Episode ${episode.number}: ${episode.subtitle}`}
+        label={`Episode ${episode.number}`}
         title={episode.title}
-        idea={episode.description}
+        idea={episode.subtitle}
         back={{ href: "/", label: "All episodes" }}
       />
 
-      <section className={cn(WRAP, "pt-10 sm:pt-12")}>
-        <SectionTitle>Tools</SectionTitle>
-        <div className="grid sm:grid-cols-2 gap-4 mt-6">
+      <section className={cn(WRAP, "pt-12 sm:pt-16")}>
+        <p className="text-lg sm:text-xl text-navy max-w-3xl leading-relaxed">{episode.description}</p>
+      </section>
+
+      <section className={cn(WRAP, "pt-12 sm:pt-16")}>
+        <SectionTitle page>Tools</SectionTitle>
+        <div className="grid md:grid-cols-2 gap-6 mt-8">
           {episode.tools.map((tool) => {
             const Icon = TOOL_ICONS[tool.icon] || FallbackToolIcon;
             return (
-              <Link key={tool.id} href={tool.href} className={cn(LINK_CARD, "sm:p-6")}>
-                <Slant className={cn(EP[n].solid, "w-12 h-12 shrink-0 self-start")}>
-                  <Icon className="w-5 h-5 text-navy" />
-                </Slant>
-                <span className="font-head font-extrabold tracking-wide text-xl text-navy mt-4">{tool.title}</span>
-                <span className="text-base text-navy mt-1 leading-relaxed flex-1">{tool.description}</span>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-navy underline underline-offset-4 decoration-2">
-                  Open the tool <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              <Link key={tool.id} href={tool.href} className={LINK_CARD}>
+                <span className="flex items-center gap-4">
+                  <Slant className={cn(EP[n].solid, "w-11 h-11 shrink-0")}>
+                    <Icon className="w-5 h-5 text-navy" />
+                  </Slant>
+                  <span className="ss-title text-navy">{tool.title}</span>
+                </span>
+                <span className="text-base text-navy mt-4 flex-1">{tool.description}</span>
+                <span className="pt-6">
+                  <span className="ss-link inline-flex items-center gap-1.5 text-base">
+                    Open the tool <ArrowRight className="w-4 h-4" />
+                  </span>
                 </span>
               </Link>
             );
@@ -87,10 +90,10 @@ export default function EpisodePage() {
 
       <CoreIdeas episode={episode} />
 
-      <section className={cn(EP[n].light, "border-t border-navy/10")}>
-        <div className={cn(WRAP, "py-12 sm:py-14")}>
-          <SectionTitle>Downloads</SectionTitle>
-          <div className="grid sm:grid-cols-2 gap-4 mt-6">
+      <section className={cn(EP[n].light, "border-t-2 border-navy")}>
+        <div className={cn(WRAP, "py-16 sm:py-24")}>
+          <SectionTitle page>Downloads</SectionTitle>
+          <div className="grid md:grid-cols-2 gap-6 mt-8">
             {episode.downloads.map((dl, idx) => (
               <DownloadCard key={idx} download={dl} />
             ))}

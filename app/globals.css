@@ -36,6 +36,14 @@
 
   --font-head: var(--font-montserrat), system-ui, sans-serif;
   --font-body: var(--font-inter), system-ui, sans-serif;
+
+  /* Brand system section 04: body is Inter 17px on a 1.7 line. */
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.7;
+  /* Brand system section 05: 4px is the largest corner in the portal. */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.25rem;
 }
 
 :root {
@@ -65,11 +73,64 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Montserrat 800 caps for headings, per brand system section 04. */
-h1, h2, h3 {
+/* Brand system section 04: Montserrat 800 caps for every heading, Inter 400
+   and 600 for everything else. Sizes sit in the components layer so a page can
+   still step a heading down with a utility class. */
+h1, h2, h3, .ss-title {
   font-family: var(--font-head);
   font-weight: 800;
-  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+h1, .ss-display { letter-spacing: 0.07em; line-height: 1.05; }
+h3, .ss-title { letter-spacing: 0.12em; }
+
+@layer components {
+  .ss-display { font-size: clamp(2rem, 5.2vw, 4rem); line-height: 1; }
+  .ss-h1 { font-size: clamp(1.625rem, 3.4vw, 2.5rem); }
+  .ss-h2 { font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
+  .ss-h3, .ss-title { font-size: 1.0625rem; }
+}
+
+/* Label: Inter 600 caps. The brand sets it at 12px; the portal keeps 14px as
+   its smallest size, so it runs a little larger here with tighter tracking. */
+.ss-label {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The strip under a banner disappears when it has nothing to show. */
+.ss-strip:not(:has(.ss-strip-left > *, .ss-strip-inner > :not(.ss-strip-left))) {
+  display: none;
+}
+
+/* A sentence the participant will say out loud: Inter 600, never caps. */
+.ss-say {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Link: navy text on a 2px pastel rule that goes navy on hover. */
+.ss-link {
+  font-weight: 600;
+  color: var(--color-navy);
+  border-bottom: 2px solid var(--ss-accent, var(--color-ep2));
+  padding-bottom: 1px;
+}
+.ss-link:hover, a:hover > .ss-link, button:hover > .ss-link, .group:hover .ss-link { border-bottom-color: var(--color-navy); }
+
+/* Content card: white, 2px navy border, 8px episode bar on top. */
+.ss-card {
+  border: 2px solid var(--color-navy);
+  border-radius: 4px;
+  /* The bar is a flat block of the episode colour, drawn inside the border. */
+  background: linear-gradient(var(--ss-accent, var(--color-ep2)), var(--ss-accent, var(--color-ep2))) top / 100% 8px no-repeat, #fff;
 }
 
 *:focus-visible {

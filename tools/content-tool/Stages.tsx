@@ -73,7 +73,7 @@ function Box({ id, label, hint, value, onChange, origin, rows = 3, placeholder, 
         rows={rows}
         placeholder={placeholder}
         autoFocus={autoFocus}
-        className="mt-2 w-full rounded-md border border-navy/25 bg-white px-3 py-2.5 text-base text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
+        className="mt-2 w-full rounded border-2 border-navy/30 bg-white px-3 py-2.5 text-base text-navy leading-relaxed placeholder:text-muted-ink/70 focus-visible:outline-2 focus-visible:outline-navy resize-y"
       />
       <div className="flex items-center gap-2 flex-wrap mt-2">
         <MicButton onText={(t) => onChange(value ? `${value.replace(/\s+$/, "")} ${t}` : t)} />
@@ -128,7 +128,7 @@ function Options({ options, onUse, onClose, problem }: { options: string[] | nul
           key={i}
           type="button"
           onClick={() => onUse(o)}
-          className="block w-full text-left rounded-md border border-navy/25 bg-white hover:border-navy px-3 py-2.5 text-base text-navy leading-relaxed"
+          className="block w-full text-left rounded border-2 border-navy/30 bg-white hover:border-navy px-3 py-2.5 text-base text-navy leading-relaxed"
         >
           {o}
         </button>
@@ -286,7 +286,7 @@ export function ShouldStage({ state, update }: StageProps) {
       {getPart(state, "should").trim() && (
         <div className="rounded-lg bg-ep3-light p-5">
           <p className="text-sm font-semibold text-navy">How it reads</p>
-          <p className="font-head font-extrabold tracking-wide text-2xl sm:text-3xl text-navy leading-snug mt-1">{getPart(state, "should")}</p>
+          <p className="ss-say text-2xl sm:text-3xl text-navy leading-snug mt-1">{getPart(state, "should")}</p>
         </div>
       )}
     </div>
@@ -322,10 +322,10 @@ function MessageBlock({ i, state, update, focus, pip }: StageProps & { i: 0 | 1 
   const slot = PIP[i].toLowerCase();
 
   return (
-    <section className="rounded-lg border border-navy/15 bg-white p-4 sm:p-5 space-y-5" id={`part-message${i}`}>
+    <section className="rounded border-2 border-navy bg-white p-4 sm:p-5 space-y-5" id={`part-message${i}`}>
       <div className="flex items-center gap-3">
         <span className="ss-skew bg-ep3 px-3 py-1">
-          <span className="inline-block [transform:skewX(11deg)] font-head font-extrabold tracking-wide text-navy">{PIP[i]}</span>
+          <span className="inline-block [transform:skewX(11deg)] ss-title text-navy">{PIP[i]}</span>
         </span>
         <span className="text-base font-semibold text-navy">Message {i + 1}</span>
       </div>

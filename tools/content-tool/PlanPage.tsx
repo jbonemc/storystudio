@@ -43,7 +43,7 @@ export function PlanPage({ state, active, onOpen, notes = [], onApply, onDismiss
         </span>
         {children ??
           (text.trim() ? (
-            <span className={cn("block text-navy whitespace-pre-wrap mt-0.5", big ? "font-head font-extrabold tracking-wide text-lg leading-snug" : "text-base leading-relaxed", !done && "text-navy/80")}>
+            <span className={cn("block text-navy whitespace-pre-wrap mt-0.5", big ? "ss-say text-lg leading-snug" : "text-base leading-relaxed", !done && "text-navy/80")}>
               {quote && done ? `“${text}”` : text}
             </span>
           ) : (
@@ -82,7 +82,7 @@ export function PlanPage({ state, active, onOpen, notes = [], onApply, onDismiss
                   </button>
                 )}
                 {onDismiss && (
-                  <button type="button" onClick={() => onDismiss(n)} className="min-h-10 px-3 rounded-md border border-navy/25 bg-white text-navy text-sm font-medium">
+                  <button type="button" onClick={() => onDismiss(n)} className="min-h-10 px-3 rounded border-2 border-navy/30 bg-white text-navy text-sm font-semibold">
                     Dismiss
                   </button>
                 )}

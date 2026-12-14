@@ -91,7 +91,7 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
         role="dialog"
         aria-modal="true"
         aria-labelledby="walkthrough-title"
-        className="relative w-full max-w-md overflow-hidden rounded-lg bg-white"
+        className="relative w-full max-w-md overflow-hidden rounded border-2 border-navy bg-white"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -104,13 +104,13 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
         </button>
 
         <div className={`${CARD_BG[ep.number]} px-6 pb-6 pt-6`}>
-          <p className="text-sm font-semibold text-navy">
+          <p className="ss-label text-navy">
             Episode {ep.number} of {episodes.length}
           </p>
-          <h2 id="walkthrough-title" className="mt-1 text-3xl text-navy">
+          <h2 id="walkthrough-title" className="ss-h2 mt-2 text-navy">
             {ep.title}
           </h2>
-          <p className="mt-2 text-base font-medium leading-snug text-navy">{copy.headline}</p>
+          <p className="mt-2 text-base font-semibold leading-snug text-navy">{copy.headline}</p>
         </div>
 
         <div className="px-6 pt-5">
@@ -119,7 +119,7 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
             {ep.tools.map((tool) => {
               const Icon = TOOL_ICONS[tool.icon] || FallbackToolIcon;
               return (
-                <li key={tool.id} className="flex items-center gap-3 text-base font-medium text-navy">
+                <li key={tool.id} className="flex items-center gap-3 text-base text-navy">
                   <Slant className={`${CARD_BG[ep.number]} w-8 h-8 shrink-0`}>
                     <Icon className="h-4 w-4 text-navy" />
                   </Slant>
@@ -139,7 +139,7 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
           <div className="flex items-center gap-2">
             <QuietButton onClick={step > 0 ? () => setStep(step - 1) : onClose}>{step > 0 ? "Back" : "Skip"}</QuietButton>
             <PrimaryButton ref={nextRef} onClick={() => (step === last ? onClose() : setStep(step + 1))}>
-              {step === last ? "Get started" : "Next"}
+              {step === last ? "Open the portal" : "Next"}
             </PrimaryButton>
           </div>
         </div>

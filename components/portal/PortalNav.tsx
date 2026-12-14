@@ -39,7 +39,7 @@ export function PortalNav() {
                 <Link
                   key={ep.slug}
                   href={`/episode/${ep.slug}`}
-                  className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded text-sm font-semibold transition-colors ${
                     isActive
                       ? "bg-white/15 text-white"
                       : "text-on-navy hover:text-white hover:bg-white/10"
@@ -53,7 +53,7 @@ export function PortalNav() {
             })}
             <Link
               href="/my-work"
-              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded text-sm font-semibold transition-colors ${
                 pathname.startsWith("/my-work")
                   ? "bg-white/15 text-white"
                   : "text-on-navy hover:text-white hover:bg-white/10"
@@ -64,7 +64,7 @@ export function PortalNav() {
             </Link>
             <Link
               href="/story-bank"
-              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded-md text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 min-h-10 px-2.5 sm:px-3 rounded text-sm font-semibold transition-colors ${
                 pathname.startsWith("/story-bank")
                   ? "bg-white/15 text-white"
                   : "text-on-navy hover:text-white hover:bg-white/10"

@@ -197,7 +197,7 @@ export function QADrill() {
             ))}
             {draft.messagesFrom && <p className="text-sm text-navy">{draft.messagesFrom}</p>}
             {!keyMessages.length && (
-              <button type="button" onClick={() => loadFromPlan(false)} className="min-h-10 text-sm font-medium text-navy underline underline-offset-2 text-left">
+              <button type="button" onClick={() => loadFromPlan(false)} className="min-h-10 text-sm font-semibold text-navy underline underline-offset-2 text-left">
                 Use the messages from my Content Tool plan
               </button>
             )}
@@ -216,7 +216,7 @@ export function QADrill() {
           {draft.topic && (
             <button
               type="button"
-              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              className="text-sm font-semibold text-navy underline underline-offset-2 min-h-10"
               onClick={() => {
                 if (window.confirm("Clear this set-up and start again? Anything saved to your Story Bank stays.")) {
                   clearDraft();
@@ -231,7 +231,7 @@ export function QADrill() {
       }
     >
       <div className="rounded-lg bg-navy text-white p-5 sm:p-8">
-        <p className="font-head font-extrabold text-xl sm:text-3xl leading-snug">“The danger is almost never the question you prepared for, it's being surprised into an opinion.”</p>
+        <p className="ss-say text-xl sm:text-3xl leading-snug">“The danger is almost never the question you prepared for, it's being surprised into an opinion.”</p>
         <p className="text-base mt-4 leading-relaxed max-w-2xl">
           So practise being surprised. Your coach plays someone in the room and asks one question at a time. Answer out loud, or type. You find out what kind of question it was after you have answered it.
         </p>
@@ -251,7 +251,7 @@ export function QADrill() {
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
           {TECHNIQUES.map((t) => (
-            <li key={t.id} className="rounded-lg border border-navy/15 bg-white p-4">
+            <li key={t.id} className="rounded border-2 border-navy bg-white p-4">
               <p className="flex items-center gap-2.5 text-base font-semibold text-navy">
                 <span className="ss-skew block w-2.5 h-5 bg-ep3 border border-navy/40 shrink-0" aria-hidden />
                 {t.name}
