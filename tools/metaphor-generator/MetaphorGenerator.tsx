@@ -1,28 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Lightbulb,
-  ArrowLeft,
-  Sparkles,
-  Copy,
-  Check,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  Zap,
-  Globe,
-  Shuffle,
-  Eye,
-  Target,
-} from "lucide-react";
-import Link from "next/link";
+// Metaphor Generator: a workbench that shows the mapping, not only the line.
+// Editorial rules: tools/metaphor-generator-v2.md (built into lib/ai/jobs/metaphor.ts).
+
+import { useEffect, useState } from "react";
+import { Lightbulb, Loader2, Shuffle } from "lucide-react";
 import { callAI, toAIError, type AIRequestError } from "@/lib/aiClient";
+import { useDraft, useProfile } from "@/lib/workspace";
+import { EXAMPLES } from "@/lib/examples";
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
 import { SaveButton } from "@/components/portal/SaveButton";
+import {
+  Choice,
+  CoachStatus,
+  DraftNote,
+  NextStep,
+  Panel,
+  PrimaryButton,
+  QuietButton,
+  ResultCard,
+  SectionTitle,
+  TextField,
+  ToolShell,
+  UseIn,
+  Waiting,
+  WorkField,
+  useAIJob,
+} from "@/components/tool/kit";
+
+const TOOL = "metaphor-generator";
+const EPISODE = 1;
 
 const AUDIENCES = [
   { value: "", label: "Anyone" },
@@ -32,370 +39,324 @@ const AUDIENCES = [
   { value: "specialists", label: "Specialists" },
 ];
 
-const CONCEPT_TYPES = [
-  { value: "", label: "Let the AI figure it out" },
-  { value: "process_with_steps", label: "A process with steps" },
-  { value: "things_aligning", label: "Multiple things needing to align" },
-  { value: "scale_problem", label: "A scale or size problem" },
-  { value: "hidden_mechanism", label: "A hidden or invisible mechanism" },
-  { value: "transformation", label: "A transformation or change" },
-  { value: "relationship", label: "A relationship between parts" },
-  { value: "competing_forces", label: "Competing or opposing forces" },
-  { value: "accumulation", label: "Small things adding up over time" },
-];
-
-interface MetaphorResult {
+interface Pair {
+  inMetaphor?: string;
+  inWork?: string;
+}
+interface Metaphor {
+  id: string;
   metaphor: string;
-  whyItWorks: string;
-  expandable: boolean;
-  expandNote: string;
-  type: "structural" | "visual" | "topical" | "brute" | "simplest";
+  mapping?: Pair[];
+  fit?: string;
+  cultural?: boolean;
+  /** Variations opened under this one by "More like this". */
+  variations?: Metaphor[];
+}
+interface Batch {
+  read?: string;
+  clarify?: string;
+  stock?: string[];
+  culturalNote?: string;
+  metaphors?: Partial<Metaphor>[];
 }
 
-const TYPE_CONFIG: Record<
-  string,
-  { label: string; icon: React.ComponentType<{ className?: string }>; colour: string }
-> = {
-  structural: { label: "Best Structural Match", icon: Target, colour: "bg-indigo-100 text-indigo-700" },
-  visual: { label: "Most Visual", icon: Eye, colour: "bg-pink-100 text-pink-700" },
-  topical: { label: "Topical / Zeitgeist", icon: Globe, colour: "bg-amber-100 text-amber-700" },
-  brute: { label: "Brute Creativity", icon: Shuffle, colour: "bg-emerald-100 text-emerald-700" },
-  simplest: { label: "Simplest", icon: Zap, colour: "bg-sky-100 text-sky-700" },
-};
+interface Draft {
+  description: string;
+  audience: string;
+  moment: string;
+  read: string;
+  stock: string[];
+  culturalNote: string;
+  metaphors: Metaphor[];
+  pinned: Metaphor[];
+}
+
+const EMPTY: Draft = { description: "", audience: "", moment: "", read: "", stock: [], culturalNote: "", metaphors: [], pinned: [] };
+
+let counter = 0;
+const newId = () => `m${Date.now().toString(36)}${counter++}`;
+const withIds = (list: Partial<Metaphor>[] | undefined): Metaphor[] =>
+  (list || []).filter((m) => m && m.metaphor).map((m) => ({ ...m, id: m.id || newId(), metaphor: m.metaphor as string }));
+
+/** The mapping, drawn: what each thing in the comparison stands for. */
+function Mapping({ pairs }: { pairs?: Pair[] }) {
+  const rows = (pairs || []).filter((p) => p && p.inMetaphor && p.inWork);
+  if (!rows.length) return null;
+  return (
+    <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] gap-y-2 items-center">
+        <p className="text-sm font-semibold text-navy">In the metaphor</p>
+        <span />
+        <p className="text-sm font-semibold text-navy">In your work</p>
+        {rows.map((p, i) => (
+          <div key={i} className="contents">
+            <p className="rounded-md bg-ep1-light px-3 py-2 text-sm sm:text-base text-navy">{p.inMetaphor}</p>
+            <span className="block h-0.5 bg-navy" aria-hidden />
+            <p className="rounded-md border border-navy/25 px-3 py-2 text-sm sm:text-base text-navy">
+              <span className="sr-only">stands for </span>
+              {p.inWork}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function MetaphorGenerator() {
-  const [input, setInput] = useState("");
-  const [conceptType, setConceptType] = useState("");
-  const [zeitgeist, setZeitgeist] = useState("");
-  const [audience, setAudience] = useState("");
-  const [moreFor, setMoreFor] = useState<number | null>(null);
-  const [moreError, setMoreError] = useState<{ index: number; error: AIRequestError } | null>(null);
+  const { profile, ready: profileReady } = useProfile();
+  const { draft, setDraft, status, ready, clearDraft } = useDraft<Draft>(TOOL, EMPTY);
+  const job = useAIJob<Batch>();
+  const [fromProfile, setFromProfile] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [correction, setCorrection] = useState("");
+  const [correcting, setCorrecting] = useState(false);
+  const [moreFor, setMoreFor] = useState<string | null>(null);
+  const [moreError, setMoreError] = useState<AIRequestError | null>(null);
 
-  // Three variations on a metaphor the participant liked, added under it.
-  const handleMore = async (index: number) => {
-    setMoreFor(index);
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  // Open with "My work" already in the box.
+  useEffect(() => {
+    if (ready && profileReady && !draft.description && profile.description) {
+      set({ description: profile.description });
+      setFromProfile(true);
+    }
+    // Runs once, when both have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, profileReady]);
+
+  const generate = async (extra: { clarification?: string; correction?: string } = {}) => {
+    if (!draft.description.trim()) return;
+    const result = await job.run("generateMetaphors", {
+      description: draft.description,
+      audience: draft.audience || undefined,
+      zeitgeist: draft.moment || undefined,
+      ...extra,
+    });
+    if (!result) return;
+    if (result.clarify && !(result.metaphors || []).length) return; // the question is shown instead
+    set({ read: result.read || "", stock: (result.stock || []).filter(Boolean), culturalNote: result.culturalNote || "", metaphors: withIds(result.metaphors) });
+    job.setData(null);
+    setAnswer("");
+    setCorrection("");
+    setCorrecting(false);
+  };
+
+  const pinnedIds = new Set(draft.pinned.map((m) => m.id));
+  const togglePin = (m: Metaphor) =>
+    setDraft((d) => ({
+      ...d,
+      pinned: d.pinned.some((x) => x.id === m.id) ? d.pinned.filter((x) => x.id !== m.id) : [...d.pinned, { ...m, variations: undefined }],
+    }));
+
+  /** Changes one metaphor's wording wherever it appears (batch, variations, shortlist). */
+  const reword = (id: string, text: string) =>
+    setDraft((d) => {
+      const fix = (m: Metaphor): Metaphor => ({
+        ...(m.id === id ? { ...m, metaphor: text } : m),
+        variations: m.variations?.map(fix),
+      });
+      return { ...d, metaphors: d.metaphors.map(fix), pinned: d.pinned.map(fix) };
+    });
+
+  const more = async (m: Metaphor) => {
+    setMoreFor(m.id);
     setMoreError(null);
     try {
-      const extra = await callAI<MetaphorResult[]>("moreMetaphors", { description: input, metaphor: results[index].metaphor });
-      setResults((prev) => [...prev.slice(0, index + 1), ...extra, ...prev.slice(index + 1)]);
+      const extra = await callAI<Partial<Metaphor>[]>("moreMetaphors", { description: draft.description, metaphor: m.metaphor });
+      setDraft((d) => ({ ...d, metaphors: d.metaphors.map((x) => (x.id === m.id ? { ...x, variations: withIds(extra) } : x)) }));
     } catch (err) {
-      setMoreError({ index, error: toAIError(err) });
+      setMoreError(toAIError(err));
     } finally {
       setMoreFor(null);
     }
   };
-  const [showZeitgeist, setShowZeitgeist] = useState(false);
-  const [showZeitgeistInfo, setShowZeitgeistInfo] = useState(false);
-  const [results, setResults] = useState<MetaphorResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [copied, setCopied] = useState<number | null>(null);
-  const [expandedCard, setExpandedCard] = useState<number | null>(null);
 
-  const [error, setError] = useState<AIRequestError | null>(null);
+  const card = (m: Metaphor, opts: { parent?: boolean; writing?: boolean } = {}) => (
+    <ResultCard
+      key={m.id}
+      episode={EPISODE}
+      text={m.metaphor}
+      onText={opts.writing ? undefined : (t) => reword(m.id, t)}
+      label={m.cultural ? `Built around: ${draft.moment || "your cultural moment"}` : undefined}
+      pinned={pinnedIds.has(m.id)}
+      onPin={opts.writing ? undefined : () => togglePin(m)}
+      context={`A metaphor for explaining this: ${draft.description.slice(0, 800)}`}
+      writing={opts.writing}
+      actions={
+        <>
+          {opts.parent && (
+            <QuietButton onClick={() => more(m)} disabled={moreFor !== null}>
+              {moreFor === m.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shuffle className="w-4 h-4" />}
+              More like this
+            </QuietButton>
+          )}
+          <UseIn label="Use in my Content Tool plan" to="content-tool" kind="metaphor" text={m.metaphor} from="Metaphor Generator" />
+          <UseIn label="Check it in the Language Analyser" to="language-analyser" kind="text" text={m.metaphor} from="Metaphor Generator" />
+        </>
+      }
+    >
+      <Mapping pairs={m.mapping} />
+      {m.fit && <p className="text-base text-navy/80 mt-3 leading-relaxed">{m.fit}</p>}
+    </ResultCard>
+  );
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await callAI<MetaphorResult[]>("generateMetaphors", {
-        description: input,
-        conceptType,
-        audience,
-        zeitgeist: zeitgeist.trim() || undefined,
-      });
-      setResults(result);
-      setExpandedCard(null);
-    } catch (err) {
-      setError(toAIError(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCopy = (text: string, idx: number) => {
-    navigator.clipboard.writeText(text);
-    setCopied(idx);
-    setTimeout(() => setCopied(null), 2000);
-  };
+  const streaming = job.running ? job.data : null;
+  const question = !job.running && job.data?.clarify && !(job.data.metaphors || []).length ? job.data.clarify : "";
+  const hasResults = draft.metaphors.length > 0;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <Link
-        href="/episode/1-language"
-        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-navy transition-colors"
-      >
-        <ArrowLeft className="w-3 h-3" /> Episode 1: Language
-      </Link>
-
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-ep1/30 flex items-center justify-center">
-            <Lightbulb className="w-4 h-4 text-navy" />
-          </div>
-          <h1 className="text-2xl font-bold text-navy">Metaphor Generator</h1>
-        </div>
-        <p className="text-sm text-gray-500 leading-relaxed">
-          Great metaphors make complex ideas instantly clear. They work because
-          their <em>mechanism</em> mirrors your real concept, not just how it
-          looks, but how it works. The best ones can be pictured by a
-          10-year-old.
-        </p>
-      </div>
-
-      {/* Step 1: The hard-to-explain part */}
-      <Card className="border-gray-200">
-        <CardContent className="pt-5 space-y-4">
-          <div>
-            <label className="text-sm font-medium text-navy block mb-1.5">
-              What part of your work is most difficult to explain?
-            </label>
-            <p className="text-xs text-gray-400 mb-2">
-              Focus on the concept, process, or mechanism that people struggle
-              with, not your entire project.
-            </p>
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. Our immune therapy works by training the body's own cells to recognise a threat they've been ignoring. The hard part to explain is that we're not adding anything new: we're reprogramming what's already there..."
-              className="min-h-[110px] text-sm border-gray-300 focus:border-ep1 focus:ring-ep1"
-            />
-          </div>
-
-          {/* Step 2: Concept type */}
-          <div>
-            <label className="text-sm font-medium text-navy block mb-1.5">
-              What kind of concept is this?
-            </label>
-            <p className="text-xs text-gray-400 mb-2">
-              This helps find metaphors where the mechanism genuinely maps onto
-              your idea.
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {CONCEPT_TYPES.map((ct) => (
-                <button
-                  key={ct.value}
-                  onClick={() => setConceptType(ct.value)}
-                  className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                    conceptType === ct.value
-                      ? "bg-navy text-white border-navy"
-                      : "bg-white text-gray-600 border-gray-200 hover:border-ep1 hover:text-navy"
-                  }`}
-                >
-                  {ct.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Step 3: Zeitgeist (collapsible) */}
-          <div className="border-t border-gray-100 pt-3">
+    <ToolShell
+      toolId={TOOL}
+      icon={Lightbulb}
+      idea="A good metaphor works the way the real thing works. Find one, and see exactly what stands for what."
+      aside={<DraftNote status={status} />}
+      input={
+        <Panel className="space-y-5">
+          <WorkField
+            id="metaphor-what"
+            label="What part of your work is hardest to explain?"
+            hint="The process, mechanism or idea people get stuck on. A few sentences is plenty."
+            value={draft.description}
+            onChange={(description) => {
+              set({ description });
+              setFromProfile(false);
+            }}
+            example={EXAMPLES.metaphor}
+            fromProfile={fromProfile}
+            rows={7}
+          />
+          <Choice label="Who is it for? (optional)" value={draft.audience} options={AUDIENCES} onChange={(audience) => set({ audience })} />
+          <TextField
+            id="metaphor-moment"
+            label="Something people are talking about (optional)"
+            hint="A programme, a meme, a news story. One of the six will be built around it."
+            value={draft.moment}
+            onChange={(moment) => set({ moment })}
+            placeholder="e.g. the new series everyone is watching"
+          />
+          <PrimaryButton className="w-full" onClick={() => generate()} busy={job.running} disabled={!draft.description.trim()}>
+            {hasResults ? "Find six more" : "Find metaphors"}
+          </PrimaryButton>
+          {(hasResults || draft.pinned.length > 0) && (
             <button
-              onClick={() => setShowZeitgeist(!showZeitgeist)}
-              className="flex items-center gap-2 text-sm font-medium text-navy/70 hover:text-navy transition-colors w-full"
+              type="button"
+              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              onClick={() => {
+                if (window.confirm("Clear this tool and start again? Your pinned metaphors will be removed too. Anything saved to your Story Bank stays.")) {
+                  clearDraft();
+                  job.reset();
+                }
+              }}
             >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Add a topical moment</span>
-              <span className="text-xs text-gray-400 font-normal ml-1">
-                (optional)
-              </span>
-              {showZeitgeist ? (
-                <ChevronUp className="w-3.5 h-3.5 ml-auto" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 ml-auto" />
-              )}
+              Start again
             </button>
+          )}
+        </Panel>
+      }
+    >
+      {job.error && <AIErrorNotice error={job.error} onRetry={() => generate()} />}
 
-            {showZeitgeist && (
-              <div className="mt-3 space-y-2">
-                <div className="flex items-start gap-2">
-                  <Textarea
-                    value={zeitgeist}
-                    onChange={(e) => setZeitgeist(e.target.value)}
-                    placeholder="e.g. The Traitors is massive on TV right now / the Oscars just happened / Liverpool won the Champions League..."
-                    className="min-h-[60px] text-sm border-gray-300 focus:border-ep1 focus:ring-ep1"
-                    rows={2}
-                  />
-                  <button
-                    onClick={() => setShowZeitgeistInfo(!showZeitgeistInfo)}
-                    className="shrink-0 mt-1 text-gray-400 hover:text-ep1 transition-colors"
-                  >
-                    <Info className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {showZeitgeistInfo && (
-                  <div className="p-3 bg-ep1-light/50 rounded-lg border border-ep1/20 text-xs text-navy/70 leading-relaxed space-y-1.5">
-                    <p>
-                      <strong>Topical metaphors</strong> connect your idea to
-                      something your audience is already thinking about: a TV
-                      show, a sporting result, a viral moment, a cultural event.
-                    </p>
-                    <p>
-                      They work brilliantly for{" "}
-                      <strong>live radio, television, and public talks</strong>{" "}
-                      because the audience recognises the reference instantly and
-                      it creates a shared moment of connection or humour.
-                    </p>
-                    <p>
-                      They are less effective in{" "}
-                      <strong>print, books, or evergreen content</strong> where
-                      the reference may date quickly.
-                    </p>
-                    <p>
-                      In Story Studio&apos;s Brute Creativity exercise, we show
-                      that most people can explain their work through any random
-                      object, and the same is true of any live water-cooler moment.
-                      If it&apos;s in the zeitgeist, it can probably carry your
-                      metaphor.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Audience */}
-          <div>
-            <p className="text-xs font-medium text-gray-600 mb-1.5">Who will hear it?</p>
-            <div className="flex flex-wrap gap-1.5">
-              {AUDIENCES.map((a) => (
-                <button
-                  key={a.value}
-                  type="button"
-                  onClick={() => setAudience(a.value)}
-                  className={`text-xs px-2.5 py-1 rounded-md border transition-colors ${
-                    audience === a.value ? "bg-navy text-white border-navy" : "border-gray-200 text-gray-600 hover:border-navy/40"
-                  }`}
-                >
-                  {a.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Generate button */}
-          <div className="flex justify-between items-center pt-1">
-            <span className="text-xs text-gray-400">
-              {input.split(/\s+/).filter(Boolean).length} words
-            </span>
-            <Button
-              onClick={handleGenerate}
-              disabled={input.trim().length < 15 || loading}
-              className="bg-navy hover:bg-navy-light text-white gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              {loading ? "Generating..." : "Generate Metaphors"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {error && <AIErrorNotice error={error} onRetry={handleGenerate} />}
-
-      {/* Results */}
-      {results.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-navy">
-            Your metaphors, each chosen for a different reason
-          </h2>
-
-          {results.map((r, i) => {
-            const cfg = TYPE_CONFIG[r.type] || TYPE_CONFIG.structural;
-            const Icon = cfg.icon;
-            const isExpanded = expandedCard === i;
-
-            return (
-              <Card
-                key={i}
-                className="border-gray-200 hover:border-ep1/40 transition-colors"
-              >
-                <CardContent className="pt-4 pb-4">
-                  {/* Type badge */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${cfg.colour}`}
-                    >
-                      <Icon className="w-3 h-3" />
-                      {cfg.label}
-                    </span>
-                    <button
-                      onClick={() => handleCopy(r.metaphor, i)}
-                      className="shrink-0 text-gray-300 hover:text-navy transition-colors"
-                    >
-                      {copied === i ? (
-                        <Check className="w-3.5 h-3.5 text-green-500" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* The metaphor */}
-                  <p className="text-sm text-navy leading-relaxed font-medium">
-                    {r.metaphor}
-                  </p>
-
-                  {/* Expandable detail */}
-                  <button
-                    onClick={() =>
-                      setExpandedCard(isExpanded ? null : i)
-                    }
-                    className="mt-2 text-xs text-ep1 hover:text-navy transition-colors flex items-center gap-1"
-                  >
-                    {isExpanded ? "Less" : "Why this works"}
-                    {isExpanded ? (
-                      <ChevronUp className="w-3 h-3" />
-                    ) : (
-                      <ChevronDown className="w-3 h-3" />
-                    )}
-                  </button>
-
-                  {isExpanded && (
-                    <div className="mt-2 space-y-2 text-xs text-gray-600 leading-relaxed">
-                      <p>{r.whyItWorks}</p>
-                      <p className="text-gray-500">
-                        <strong className="text-navy/70">
-                          {r.expandable
-                            ? "Expandable:"
-                            : "Keep it tight:"}
-                        </strong>{" "}
-                        {r.expandNote}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="mt-3 flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => handleMore(i)}
-                      disabled={moreFor !== null}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-navy/70 hover:text-navy border border-gray-200 hover:border-navy/40 rounded-md px-2.5 py-1.5 disabled:opacity-60"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> {moreFor === i ? "Finding more..." : "More like this"}
-                    </button>
-                    <SaveButton
-                      tool="metaphor"
-                      title={r.metaphor.slice(0, 80)}
-                      data={{ input: { description: input, audience }, result: r }}
-                      label="Save"
-                    />
-                  </div>
-                  {moreError?.index === i && (
-                    <div className="mt-2">
-                      <AIErrorNotice error={moreError.error} onRetry={() => handleMore(i)} />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-
-          <p className="text-xs text-gray-400 italic">
-            These are starting points: edit them and make them your own. The best
-            metaphor is the one that feels natural when you say it out loud.
-          </p>
-        </div>
+      {draft.pinned.length > 0 && (
+        <section className="space-y-3">
+          <SectionTitle note="Pinned metaphors stay here when you ask for a new batch.">Your shortlist</SectionTitle>
+          {draft.pinned.map((m) => card(m))}
+          <SaveButton
+            tool="metaphor"
+            title={`Metaphors: ${draft.description.trim().slice(0, 60)}`}
+            data={{ explaining: draft.description, shortlist: draft.pinned.map((m) => ({ metaphor: m.metaphor, mapping: m.mapping, fit: m.fit })) }}
+            label="Save my shortlist to the Story Bank"
+          />
+        </section>
       )}
-    </div>
+
+      <CoachStatus
+        stage={job.stage}
+        lines={{ sending: "Reading what you find hard to explain", thinking: "Trying out comparisons and throwing away the weak ones", writing: "Writing up the ones that survived" }}
+      />
+
+      {question && (
+        <Panel className="space-y-3">
+          <p className="text-sm font-semibold text-navy">One question before I start</p>
+          <p className="text-lg text-navy leading-relaxed">{question}</p>
+          <TextField id="metaphor-clarify" label="Your answer" value={answer} onChange={setAnswer} />
+          <PrimaryButton onClick={() => generate({ clarification: answer })} disabled={!answer.trim()}>
+            Find metaphors
+          </PrimaryButton>
+        </Panel>
+      )}
+
+      {streaming && (
+        <section className="space-y-4">
+          {streaming.read && <p className="text-base text-navy">I read this as {streaming.read.replace(/^I read this as\s*/i, "").replace(/\.$/, "")}.</p>}
+          {withIds(streaming.metaphors).map((m, i, all) => card(m, { writing: i === all.length - 1 }))}
+        </section>
+      )}
+
+      {!streaming && hasResults && (
+        <section className="space-y-4">
+          <SectionTitle note="Pin the ones worth keeping.">Six ways to say it</SectionTitle>
+          {draft.read && (
+            <div className="rounded-md border border-navy/15 px-4 py-3 space-y-2">
+              <p className="text-base text-navy">
+                I read this as <strong>{draft.read.replace(/^I read this as\s*/i, "").replace(/\.$/, "")}</strong>.{" "}
+                {!correcting && (
+                  <button type="button" className="underline underline-offset-2 font-medium" onClick={() => setCorrecting(true)}>
+                    Not quite?
+                  </button>
+                )}
+              </p>
+              {correcting && (
+                <div className="flex gap-2 flex-wrap items-end">
+                  <div className="flex-1 min-w-48">
+                    <TextField id="metaphor-correct" label="What is it really?" value={correction} onChange={setCorrection} placeholder="e.g. it is about timing, not size" />
+                  </div>
+                  <PrimaryButton onClick={() => generate({ correction })} disabled={!correction.trim()} busy={job.running}>
+                    Try again
+                  </PrimaryButton>
+                </div>
+              )}
+            </div>
+          )}
+          {draft.culturalNote && <p className="text-base text-navy rounded-md bg-ep1-light px-4 py-3">{draft.culturalNote}</p>}
+          {moreError && <AIErrorNotice error={moreError} />}
+          {draft.metaphors.map((m) => (
+            <div key={m.id} className="space-y-3">
+              {card(m, { parent: true })}
+              {m.variations && m.variations.length > 0 && (
+                <div className="ml-4 sm:ml-8 pl-4 border-l-4 border-ep1 space-y-3">
+                  <p className="text-sm font-semibold text-navy">Variations on the one above</p>
+                  {m.variations.map((v) => card(v))}
+                </div>
+              )}
+            </div>
+          ))}
+          {draft.stock?.length > 0 && (
+            <div className="rounded-md border border-navy/15 px-4 py-3">
+              <p className="text-sm font-semibold text-navy">Already in common use for this topic</p>
+              <p className="text-base text-navy/80 mt-1 leading-relaxed">
+                {draft.stock.join(". ")}. These are fine to know, but your audience may have heard
+                them, so the six above steer away from them.
+              </p>
+            </div>
+          )}
+          <NextStep episode={EPISODE}>
+            Say your favourite out loud to someone who does not know your work. If they can say it
+            back to you, keep it. If they ask how the comparison works, try the next one.
+          </NextStep>
+        </section>
+      )}
+
+      {!streaming && !hasResults && !question && !job.error && !job.running && (
+        <Waiting episode={EPISODE} title="Your metaphors will appear here">
+          <p>
+            Six different comparisons, each with the mapping drawn out: what in the metaphor stands
+            for what in your work.
+          </p>
+          <p>Pin the ones you like and they stay put while you ask for more.</p>
+        </Waiting>
+      )}
+    </ToolShell>
   );
 }

@@ -1,27 +1,133 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Scale, Sparkles, Copy, Check, Mic } from "lucide-react";
-import Link from "next/link";
+// Should Statement Builder: one sentence, treated like a headline. Every
+// statement, and the participant's own draft, is shown with the same four
+// checks from the course definition. The prompt is in lib/ai/jobs/ideas.ts.
+
+import { useEffect, useState } from "react";
+import { Check, Copy, Loader2, Printer, Scale, X } from "lucide-react";
 import { callAI, toAIError, type AIRequestError } from "@/lib/aiClient";
+import { useDraft, useProfile } from "@/lib/workspace";
+import { EXAMPLES } from "@/lib/examples";
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
 import { SaveButton } from "@/components/portal/SaveButton";
+import {
+  CoachStatus,
+  DraftNote,
+  NextStep,
+  Panel,
+  PrimaryButton,
+  QuietButton,
+  ResultCard,
+  SectionTitle,
+  Slant,
+  TextField,
+  ToolShell,
+  UseIn,
+  Waiting,
+  WorkField,
+  useAIJob,
+} from "@/components/tool/kit";
 
-interface ShouldStatement {
-  statement: string;
-  note: string;
-}
-
-interface ShouldResult {
-  draftFeedback?: { works: string; change: string; improved: string };
-  statements: ShouldStatement[];
-}
-
+const TOOL = "should-statement";
+const EPISODE = 2;
 const MIN_CHARS = 20;
+const OWN_ID = "own";
+
+// ── The four checks ─────────────────────────────────────────────────────────
+
+const CHECKS = [
+  { key: "world", label: "A claim about the world" },
+  { key: "noMethods", label: "No technology or methods" },
+  { key: "short", label: "Short enough to say after your name" },
+  { key: "injustice", label: "Names an injustice" },
+] as const;
+
+type CheckKey = (typeof CHECKS)[number]["key"];
+interface CheckResult {
+  pass?: boolean;
+  why?: string;
+}
+type Checks = Partial<Record<CheckKey, CheckResult>>;
+
+/** True once all four checks have an answer. */
+const complete = (c?: Checks): c is Checks => !!c && CHECKS.every((k) => typeof c[k.key]?.pass === "boolean");
+
+function CheckList({ checks }: { checks: Checks }) {
+  const missed = CHECKS.filter((k) => checks[k.key]?.pass === false).length;
+  return (
+    <div>
+      <p className="text-sm font-semibold text-navy">
+        {missed === 0 ? "Passes all four checks" : `Misses ${missed} of the four checks`}
+      </p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        {CHECKS.map((k) => {
+          const pass = checks[k.key]?.pass !== false;
+          const why = checks[k.key]?.why;
+          return (
+            <li key={k.key} className={pass ? "flex items-start gap-2.5" : "flex items-start gap-2.5 sm:col-span-2 rounded-md border border-navy bg-white p-3"}>
+              <span
+                className={
+                  pass
+                    ? "shrink-0 mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded-md bg-ep2 text-navy"
+                    : "shrink-0 mt-0.5 inline-flex items-center justify-center w-6 h-6 rounded-md bg-navy text-white"
+                }
+                aria-hidden
+              >
+                {pass ? <Check className="w-4 h-4" strokeWidth={3} /> : <X className="w-4 h-4" strokeWidth={3} />}
+              </span>
+              <span className="text-base text-navy leading-snug">
+                <span className="sr-only">{pass ? "Passes: " : "Misses: "}</span>
+                <span className={pass ? "" : "font-semibold"}>
+                  {pass ? k.label : `Misses: ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`}
+                </span>
+                {!pass && why && <span className="block mt-0.5">{why}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+// ── Data ────────────────────────────────────────────────────────────────────
+
+interface Statement {
+  id: string;
+  statement: string;
+  /** The feeling it creates. */
+  note?: string;
+  checks?: Checks;
+  /** The coach's reworking of the participant's own draft. */
+  fromDraft?: boolean;
+  /** For the participant's own draft: what is already good about it. */
+  works?: string;
+}
+
+/** What the job sends back. While it streams, any field may be missing. */
+interface Batch {
+  draftCheck?: { checks?: Checks; works?: string };
+  statements?: Partial<Statement>[];
+}
+
+interface Draft {
+  description: string;
+  ownDraft: string;
+  name: string;
+  organisation: string;
+  /** Their own draft as it was tested. */
+  own: Statement | null;
+  statements: Statement[];
+  chosen: Statement | null;
+}
+
+const EMPTY: Draft = { description: "", ownDraft: "", name: "", organisation: "", own: null, statements: [], chosen: null };
+
+let counter = 0;
+const newId = () => `s${Date.now().toString(36)}${counter++}`;
+const withIds = (list: Partial<Statement>[] | undefined): Statement[] =>
+  (list || []).filter((s) => s && s.statement).map((s) => ({ ...s, id: s.id || newId(), statement: s.statement as string }));
 
 // Common opening words that read naturally in lower case after "I believe that".
 // Anything else (names, places, acronyms) keeps its capital letter.
@@ -29,213 +135,359 @@ const LOWERCASE_STARTERS = new Set([
   "no", "nobody", "we", "every", "everyone", "all", "our", "people", "the",
   "a", "an", "children", "patients", "it", "there", "nothing", "anyone",
   "families", "parents", "kids", "women", "men", "everybody", "communities",
-  "young", "older", "doctors", "researchers", "society", "you", "when", "if",
+  "young", "older", "doctors", "nurses", "researchers", "society", "you", "when", "if",
 ]);
 
 /** Fits a statement into the sentence "I believe that ...". */
 function forFormula(statement: string) {
   const s = statement.trim().replace(/^["'“‘]+|["'”’]+$/g, "").replace(/[.!]+$/, "");
   const first = s.split(/\s+/)[0] ?? "";
-  if (LOWERCASE_STARTERS.has(first.toLowerCase())) {
-    return s.charAt(0).toLowerCase() + s.slice(1);
-  }
-  return s;
+  return LOWERCASE_STARTERS.has(first.toLowerCase()) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 }
 
-export function ShouldStatementTool() {
-  const [description, setDescription] = useState("");
-  const [draft, setDraft] = useState("");
-  const [result, setResult] = useState<ShouldResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<AIRequestError | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [name, setName] = useState("");
-  const [organisation, setOrganisation] = useState("");
-  const [copied, setCopied] = useState(false);
+// Printing shows the card and nothing else.
+const PRINT_CSS = `
+@media print {
+  @page { margin: 15mm; }
+  html, body { height: 100% !important; overflow: hidden !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .ss-keep-card, .ss-keep-card * { visibility: visible !important; }
+  .ss-keep-card {
+    position: fixed !important;
+    left: 0; top: 0; width: 100%;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}`;
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    setSelected(null);
+// ── The screen ──────────────────────────────────────────────────────────────
+
+export function ShouldStatementTool() {
+  const { profile, ready: profileReady } = useProfile();
+  const { draft, setDraft, status, ready, clearDraft } = useDraft<Draft>(TOOL, EMPTY);
+  const job = useAIJob<Batch>();
+  const [fromProfile, setFromProfile] = useState(false);
+  const [sentDraft, setSentDraft] = useState("");
+  const [checking, setChecking] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<AIRequestError | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [copyProblem, setCopyProblem] = useState("");
+
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  // Open with "My work", name and organisation already filled in.
+  useEffect(() => {
+    if (!ready || !profileReady) return;
+    const patch: Partial<Draft> = {};
+    if (!draft.description && profile.description) {
+      patch.description = profile.description;
+      setFromProfile(true);
+    }
+    if (!draft.name && profile.name) patch.name = profile.name;
+    if (!draft.organisation && profile.organisation) patch.organisation = profile.organisation;
+    if (Object.keys(patch).length) set(patch);
+    // Runs once, when both have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, profileReady]);
+
+  const longEnough = draft.description.trim().length >= MIN_CHARS;
+
+  const generate = async () => {
+    if (!longEnough) return;
+    const sent = draft.ownDraft.trim();
+    setSentDraft(sent);
+    const result = await job.run("shouldStatementCoach", { description: draft.description, draft: sent || undefined });
+    if (!result) return;
+    set({
+      own: sent ? { id: OWN_ID, statement: sent, checks: result.draftCheck?.checks, works: result.draftCheck?.works } : null,
+      statements: withIds(result.statements),
+    });
+    job.setData(null);
+  };
+
+  /** Applies a change to one statement wherever it is held. */
+  const change = (id: string, patch: Partial<Statement>) =>
+    setDraft((d) => {
+      const fix = (s: Statement) => (s.id === id ? { ...s, ...patch } : s);
+      return {
+        ...d,
+        own: d.own ? fix(d.own) : null,
+        statements: d.statements.map(fix),
+        chosen: d.chosen ? fix(d.chosen) : null,
+        ownDraft: id === OWN_ID && patch.statement ? patch.statement : d.ownDraft,
+      };
+    });
+
+  // New wording has not been tested, so the old ticks come off.
+  const reword = (id: string, statement: string) => change(id, { statement, checks: undefined });
+
+  const recheck = async (s: Statement) => {
+    setChecking(s.id);
+    setCheckError(null);
     try {
-      const res = await callAI<ShouldResult>("shouldStatementCoach", {
-        description,
-        draft: draft.trim() || undefined,
-      });
-      setResult(res);
+      const res = await callAI<{ checks?: Checks }>("shouldStatementCoach", { description: draft.description, draft: s.statement, checkOnly: true });
+      if (!complete(res?.checks)) throw new Error("The checks came back incomplete. Please try again.");
+      change(s.id, { checks: res.checks });
     } catch (err) {
-      setError(toAIError(err));
+      setCheckError(toAIError(err));
     } finally {
-      setLoading(false);
+      setChecking(null);
     }
   };
 
-  const statements = result?.statements ?? [];
-  const chosen = selected !== null ? statements[selected] : null;
-  const introduction = chosen
-    ? `My name is ${name.trim() || "[your name]"} and I believe that ${forFormula(chosen.statement)}. I work for ${organisation.trim() || "[your organisation]"}.`
-    : "";
+  const choose = (s: Statement) => set({ chosen: draft.chosen?.id === s.id ? null : s });
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(introduction);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const card = (s: Statement, opts: { writing?: boolean; own?: boolean } = {}) => {
+    const isChosen = draft.chosen?.id === s.id;
+    return (
+      <ResultCard
+        key={s.id}
+        episode={EPISODE}
+        size="headline"
+        text={s.statement}
+        onText={opts.writing ? undefined : (t) => reword(s.id, t)}
+        label={opts.own ? "Your own draft" : s.fromDraft ? "Your draft, reworked" : isChosen ? "The one you chose" : undefined}
+        pinned={isChosen}
+        context="A Should Statement: one sentence, a claim about the world that names an injustice, with no technology or methods in it, short enough to say straight after your name."
+        writing={opts.writing}
+        actions={
+          <>
+            <QuietButton active={isChosen} aria-pressed={isChosen} onClick={() => choose(s)}>
+              {isChosen ? <Check className="w-4 h-4" /> : null}
+              {isChosen ? "In my introduction" : "Put it in my introduction"}
+            </QuietButton>
+            <UseIn label="Use in my Content Tool plan" to="content-tool" kind="should-statement" text={s.statement} from="Should Statement Builder" />
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {s.note && <p className="text-base sm:text-lg text-navy leading-relaxed">{s.note}</p>}
+          {opts.own && s.works && (
+            <p className="text-base text-navy leading-relaxed">
+              <strong className="font-semibold">What already works:</strong> {s.works}
+            </p>
+          )}
+          {!opts.writing &&
+            (complete(s.checks) ? (
+              <CheckList checks={s.checks} />
+            ) : (
+              <div className="rounded-md border border-navy/25 bg-white p-3 flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-base text-navy">This wording has not been through the four checks yet.</p>
+                <QuietButton onClick={() => recheck(s)} disabled={checking !== null}>
+                  {checking === s.id && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Check this wording
+                </QuietButton>
+              </div>
+            ))}
+        </div>
+      </ResultCard>
+    );
   };
 
-  const fb = result?.draftFeedback;
+  const streaming = job.running ? job.data : null;
+  const streamed = withIds(streaming?.statements);
+  const hasResults = draft.statements.length > 0 || !!draft.own;
+  const chosen = draft.chosen;
+  const name = draft.name.trim();
+  const organisation = draft.organisation.trim();
+  const introduction = chosen
+    ? `My name is ${name || "[your name]"} and I believe that ${forFormula(chosen.statement)}. I work for ${organisation || "[your organisation]"}.`
+    : "";
+
+  const copyIntroduction = async () => {
+    setCopyProblem("");
+    try {
+      await navigator.clipboard.writeText(introduction);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyProblem("Could not copy. Select the text and copy it yourself.");
+    }
+  };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <Link
-        href="/episode/2-story"
-        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-navy transition-colors"
-      >
-        <ArrowLeft className="w-3 h-3" /> Episode 2: Story
-      </Link>
-
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-ep2/30 flex items-center justify-center">
-            <Scale className="w-4 h-4 text-navy" />
-          </div>
-          <h1 className="text-2xl font-bold text-navy">Should Statement Builder</h1>
-        </div>
-        <div className="space-y-2 text-sm text-gray-500 leading-relaxed">
-          <p>
-            A Should Statement is one sentence that captures what your work is
-            ultimately fighting for. It names the problem, it reveals your
-            values and it creates an emotional response, all at once.
-          </p>
-          <p>
-            Use it in your introduction: &ldquo;My name is [X] and I believe
-            that [Should Statement]. I work for [Organisation].&rdquo;
-          </p>
-        </div>
-      </div>
-
-      <Card className="border-gray-200">
-        <CardContent className="pt-5 space-y-4">
-          <div>
-            <label htmlFor="should-description" className="text-sm font-medium text-navy block mb-1.5">
-              What is your work about?
-            </label>
-            <Textarea
-              id="should-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. I study why some families wait two years for an autism diagnosis, and how GPs could spot the signs sooner..."
-              className="min-h-[110px] text-sm border-gray-300 focus:border-ep2 focus:ring-ep2"
-            />
-          </div>
-          <div>
-            <label htmlFor="should-draft" className="text-sm font-medium text-navy block mb-1.5">
-              Your own draft <span className="text-xs text-gray-400 font-normal">(optional)</span>
-            </label>
-            <Input
-              id="should-draft"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="e.g. No family should have to wait years for answers."
-              className="text-sm border-gray-300 focus-visible:ring-ep2"
-            />
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-gray-400">
-              {description.trim().length < MIN_CHARS ? `At least ${MIN_CHARS} characters about your work` : ""}
-            </span>
-            <Button
-              onClick={handleGenerate}
-              disabled={description.trim().length < MIN_CHARS || loading}
-              className="bg-navy hover:bg-navy-light text-white gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              {loading ? "Thinking..." : "Build Should Statements"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {error && <AIErrorNotice error={error} onRetry={handleGenerate} />}
-
-      {fb && (
-        <Card className="border-gray-200">
-          <CardContent className="pt-5 space-y-3 text-sm leading-relaxed">
-            <h2 className="text-sm font-semibold text-navy">Feedback on your draft</h2>
-            <p className="text-gray-600"><strong className="text-navy/80">What works:</strong> {fb.works}</p>
-            <p className="text-gray-600"><strong className="text-navy/80">What to change:</strong> {fb.change}</p>
-            <div className="p-3 bg-ep2-light/40 rounded-lg border border-ep2/20">
-              <p className="text-xs font-semibold text-navy/60 mb-1">Improved version</p>
-              <p className="text-base text-navy font-medium">{fb.improved}</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {statements.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-navy">Pick the one that feels most like you</h2>
-          {statements.map((s, i) => (
+    <ToolShell
+      toolId={TOOL}
+      icon={Scale}
+      idea="A Should Statement is one sentence that captures what your work is ultimately fighting for. It names the problem, it reveals your values and it creates an emotional response, all at once."
+      aside={<DraftNote status={status} />}
+      input={
+        <Panel className="space-y-5">
+          <WorkField
+            id="should-work"
+            label="What is your work about?"
+            hint="A few plain sentences. Who is it for, and what is going wrong for them today?"
+            value={draft.description}
+            onChange={(description) => {
+              set({ description });
+              setFromProfile(false);
+            }}
+            example={EXAMPLES.work}
+            fromProfile={fromProfile}
+            rows={6}
+            maxLength={2500}
+          />
+          <WorkField
+            id="should-own"
+            label="Your own draft (optional)"
+            hint="Had a go already? It goes through the same four checks as the others."
+            value={draft.ownDraft}
+            onChange={(ownDraft) => set({ ownDraft })}
+            example={EXAMPLES.shouldStatement}
+            rows={2}
+            maxLength={400}
+          />
+          {!longEnough && draft.description.trim().length > 0 && (
+            <p className="text-sm text-muted-ink">A little more about your work, please: at least a full sentence.</p>
+          )}
+          <PrimaryButton className="w-full" onClick={generate} busy={job.running} disabled={!longEnough}>
+            {hasResults ? "Build five more" : "Build Should Statements"}
+          </PrimaryButton>
+          {(hasResults || chosen) && (
             <button
-              key={i}
               type="button"
-              onClick={() => setSelected(selected === i ? null : i)}
-              aria-pressed={selected === i}
-              className={`block w-full text-left rounded-lg border p-4 transition-all ${
-                selected === i
-                  ? "border-ep2 shadow-md bg-white"
-                  : "border-gray-200 bg-gray-50 hover:border-ep2/50"
-              }`}
+              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              onClick={() => {
+                if (window.confirm("Clear this tool and start again? The statement you chose will be removed too. Anything saved to your Story Bank stays.")) {
+                  clearDraft();
+                  job.reset();
+                }
+              }}
             >
-              <p className="text-base text-navy font-medium leading-relaxed">{s.statement}</p>
-              <p className="text-xs text-gray-500 mt-1.5">{s.note}</p>
+              Start again
             </button>
-          ))}
-        </div>
-      )}
+          )}
+        </Panel>
+      }
+    >
+      {job.error && <AIErrorNotice error={job.error} onRetry={generate} />}
 
       {chosen && (
-        <Card className="border-ep2/40">
-          <CardContent className="pt-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <Mic className="w-4 h-4 text-navy/60" />
-              <h2 className="text-sm font-semibold text-navy">Try it out loud</h2>
+        <section className="space-y-4">
+          <SectionTitle>Try it out loud</SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField id="should-name" label="Your name" value={draft.name} onChange={(v) => set({ name: v })} />
+            <TextField id="should-org" label="Your organisation" value={draft.organisation} onChange={(v) => set({ organisation: v })} />
+          </div>
+
+          <style>{PRINT_CSS}</style>
+          <div className="ss-keep-card rounded-lg border-2 border-navy bg-white overflow-hidden">
+            <div className="bg-ep2 px-5 sm:px-8 py-3 flex items-center gap-3">
+              <Slant className="bg-navy w-3 h-6 shrink-0" />
+              <p className="font-head font-extrabold tracking-wide text-navy text-base">My introduction</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="should-name" className="text-xs font-medium text-navy/70 block mb-1">Your name</label>
-                <Input id="should-name" value={name} onChange={(e) => setName(e.target.value)} className="text-sm border-gray-300" />
-              </div>
-              <div>
-                <label htmlFor="should-org" className="text-xs font-medium text-navy/70 block mb-1">Your organisation</label>
-                <Input id="should-org" value={organisation} onChange={(e) => setOrganisation(e.target.value)} className="text-sm border-gray-300" />
-              </div>
+            <div className="px-5 sm:px-8 py-6 sm:py-8">
+              <p className="text-lg sm:text-xl text-navy leading-relaxed">My name is {name || "[your name]"} and I believe that</p>
+              <p className="font-head font-extrabold tracking-wide text-navy text-2xl sm:text-4xl leading-snug my-3">
+                {forFormula(chosen.statement)}.
+              </p>
+              <p className="text-lg sm:text-xl text-navy leading-relaxed">I work for {organisation || "[your organisation]"}.</p>
             </div>
-            <div className="p-4 bg-ep2-light/40 rounded-lg border border-ep2/20">
-              <p className="text-base text-navy leading-relaxed">{introduction}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-navy/70 hover:text-navy border border-gray-200 hover:border-navy/40 rounded-md px-2.5 py-1.5 transition-colors"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? "Copied" : "Copy introduction"}
-              </button>
-              <SaveButton
-                key={selected}
-                tool="should-statement"
-                title={chosen.statement.slice(0, 60)}
-                data={{ input: { description, draft }, result, chosen }}
-              />
-            </div>
-            <p className="text-xs text-gray-400">
-              Say it out loud three times. If it feels awkward in your mouth, change the words until it sounds like you.
-            </p>
-          </CardContent>
-        </Card>
+          </div>
+          {(!name || !organisation) && (
+            <p className="text-base text-navy">Add your name and organisation above and the card is complete.</p>
+          )}
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <QuietButton onClick={copyIntroduction}>
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? "Copied" : "Copy my introduction"}
+            </QuietButton>
+            <QuietButton onClick={() => window.print()}>
+              <Printer className="w-4 h-4" /> Print this card
+            </QuietButton>
+            <UseIn label="Use in my Content Tool plan" to="content-tool" kind="should-statement" text={chosen.statement} from="Should Statement Builder" />
+            <SaveButton
+              key={chosen.id}
+              tool="should-statement"
+              title={chosen.statement.slice(0, 60)}
+              data={{
+                shouldStatement: chosen.statement,
+                introduction,
+                work: draft.description,
+                ownDraft: draft.own?.statement || "",
+                otherOptions: draft.statements.filter((s) => s.id !== chosen.id).map((s) => s.statement),
+              }}
+            />
+          </div>
+          {copyProblem && <p className="text-sm text-red-800">{copyProblem}</p>}
+
+          <NextStep episode={EPISODE}>
+            Say it out loud three times. If it feels awkward in your mouth, change the words until it
+            sounds like you. Then use it to open: it tells the room why any of this matters before
+            you ask them to care about the detail.
+          </NextStep>
+        </section>
       )}
-    </div>
+
+      <CoachStatus
+        stage={job.stage}
+        lines={{
+          sending: "Reading about your work",
+          thinking: "Looking for what your work is fighting for",
+          writing: "Writing each one and putting it through the four checks",
+        }}
+      />
+
+      {checkError && <AIErrorNotice error={checkError} />}
+
+      {streaming && (
+        <section className="space-y-4">
+          {sentDraft && streaming.draftCheck && (
+            <ResultCard episode={EPISODE} size="headline" text={sentDraft} label="Your own draft" writing>
+              <div className="space-y-4">
+                {streaming.draftCheck.works && (
+                  <p className="text-base text-navy leading-relaxed">
+                    <strong className="font-semibold">What already works:</strong> {streaming.draftCheck.works}
+                  </p>
+                )}
+                {complete(streaming.draftCheck.checks) && <CheckList checks={streaming.draftCheck.checks} />}
+              </div>
+            </ResultCard>
+          )}
+          {streamed.map((s, i) => card(s, { writing: i === streamed.length - 1 }))}
+        </section>
+      )}
+
+      {!streaming && hasResults && (
+        <section className="space-y-4">
+          {draft.own && (
+            <>
+              <SectionTitle note="The same four checks as every other statement.">Your draft, tested</SectionTitle>
+              {card(draft.own, { own: true })}
+            </>
+          )}
+          {draft.statements.length > 0 && (
+            <>
+              <SectionTitle note="Pick the one that feels most like you.">
+                {draft.own ? "Your draft reworked, and five more" : "Five to choose from"}
+              </SectionTitle>
+              {draft.statements.map((s) => card(s))}
+            </>
+          )}
+          {!chosen && (
+            <p className="text-base text-navy rounded-md bg-ep2-light px-4 py-3 leading-relaxed">
+              Choose one with &ldquo;Put it in my introduction&rdquo; and it is built into the line
+              you say after your name, ready to try out loud.
+            </p>
+          )}
+        </section>
+      )}
+
+      {!streaming && !hasResults && !chosen && !job.error && !job.running && (
+        <Waiting episode={EPISODE} title="Your Should Statements will appear here">
+          <p>
+            &ldquo;No child should be left alone in the dark.&rdquo; One sentence, used in your
+            introduction: &ldquo;My name is [X] and I believe that [Should Statement]. I work for
+            [Organisation].&rdquo;
+          </p>
+          <p>Every statement is shown with four checks, so you can see why it works:</p>
+          <ul className="list-disc pl-5 space-y-1">
+            {CHECKS.map((k) => (
+              <li key={k.key}>{k.label}</li>
+            ))}
+          </ul>
+        </Waiting>
+      )}
+    </ToolShell>
   );
 }

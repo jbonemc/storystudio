@@ -27,7 +27,12 @@ export interface TierConfig {
   extra: Record<string, unknown>;
 }
 
-export function tierConfig(tier: Tier): TierConfig {
+/**
+ * `effort` only applies to the deep tier: how long the model may think before
+ * it writes. "low" is for jobs where a person is watching the screen and the
+ * prompt already carries its own checklist; "medium" is the default.
+ */
+export function tierConfig(tier: Tier, effort: "low" | "medium" = "medium"): TierConfig {
   if (tier === "quick") {
     return {
       model: LIGHT,
@@ -43,7 +48,7 @@ export function tierConfig(tier: Tier): TierConfig {
       model: MID,
       maxTokens: 16000,
       extra: MID.startsWith("claude-sonnet-5-5")
-        ? { thinking: { type: "adaptive" }, output_config: { effort: "medium" } }
+        ? { thinking: { type: "adaptive" }, output_config: { effort } }
         : {},
     };
   }

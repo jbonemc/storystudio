@@ -48,8 +48,8 @@ export function SaveButton({ tool, title, data, label = "Save to Story Bank", cl
   return (
     <div className={`inline-flex flex-col items-start gap-1 ${className}`}>
       {state === "saved" ? (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-          <BookmarkCheck className="w-3.5 h-3.5" /> Saved.{" "}
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy min-h-10">
+          <BookmarkCheck className="w-4 h-4" /> Saved.{" "}
           <Link href="/story-bank" className="underline underline-offset-2 text-navy">
             Open Story Bank
           </Link>
@@ -59,17 +59,17 @@ export function SaveButton({ tool, title, data, label = "Save to Story Bank", cl
           type="button"
           onClick={handleSave}
           disabled={state === "saving"}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-navy/70 hover:text-navy border border-gray-200 hover:border-navy/40 rounded-md px-2.5 py-1.5 transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-navy border border-navy/25 hover:border-navy bg-white rounded-md px-3 transition-colors disabled:opacity-60"
         >
           {state === "saving" ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <Bookmark className="w-3.5 h-3.5" />
+            <Bookmark className="w-4 h-4" />
           )}
           {state === "saving" ? "Saving..." : savedId.current ? "Save changes" : label}
         </button>
       )}
-      {state === "error" && <span className="text-xs text-red-700 max-w-xs">{message}</span>}
+      {state === "error" && <span className="text-sm text-red-800 max-w-xs">{message}</span>}
     </div>
   );
 }

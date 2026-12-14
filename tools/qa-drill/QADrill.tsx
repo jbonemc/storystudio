@@ -1,156 +1,268 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { MessagesSquare, ArrowLeft, Play } from "lucide-react";
-import Link from "next/link";
-import { PracticeSession } from "@/components/portal/PracticeSession";
+// Q&A Drill: the hot seat. One question on screen, nothing else, and the five
+// thinking-on-your-feet techniques one tap away. It shares its practice engine
+// with the Interview Prep Coach (components/portal/PracticeSession).
 
-const TECHNIQUES = [
-  { name: "Clarify", detail: "Ask \"In what way?\" before you answer a vague or loaded question." },
-  { name: "Pause", detail: "Take a breath. A second of silence looks like thought, not panic." },
-  { name: "Bridge", detail: "Move from the question to familiar ground you can speak about well." },
-  {
-    name: "Admit what you don't know",
-    detail: "\"I don't know, but I'll find out and get back to you by Tuesday.\"",
-  },
-  {
-    name: "Three-part answer",
-    detail: "Past, Present, Future, or Micro, Macro, Global.",
-  },
+import { useEffect, useState } from "react";
+import { MessagesSquare, Play } from "lucide-react";
+import { useDraft, useHandover, useProfile, type Handover } from "@/lib/workspace";
+import { EXAMPLES } from "@/lib/examples";
+import { PracticeSession, type PracticeConfig } from "@/components/portal/PracticeSession";
+import { ArrivedNote, Choice, DraftNote, Panel, PrimaryButton, TextField, ToolShell, WorkField } from "@/components/tool/kit";
+import { QA_SECONDS, ROOMS, TECHNIQUES, loadPlanMessages, loadPrevious, newSession, planQuestions, type Previous, type SessionState } from "@/components/tool/practice/shared";
+import { cn } from "@/lib/utils";
+
+const TOOL = "qa-drill";
+
+const COUNTS = [
+  { value: "3", label: "3" },
+  { value: "5", label: "5" },
+  { value: "8", label: "8" },
 ];
 
-const QUESTION_COUNTS = [3, 5, 8];
+interface Draft {
+  topic: string;
+  audience: string;
+  count: string;
+  curveballs: boolean;
+  messages: string[];
+  messagesFrom: string;
+  session: SessionState | null;
+  sessionConfig: PracticeConfig | null;
+}
+
+const EMPTY: Draft = { topic: "", audience: "peers", count: "5", curveballs: false, messages: ["", "", ""], messagesFrom: "", session: null, sessionConfig: null };
+
+const three = (list: string[]) => [0, 1, 2].map((i) => list[i] || "");
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim()) : []);
 
 export function QADrill() {
-  const [topic, setTopic] = useState("");
-  const [messages, setMessages] = useState(["", "", ""]);
-  const [count, setCount] = useState(5);
-  const [running, setRunning] = useState(false);
+  const { profile, ready: profileReady } = useProfile();
+  const { draft: saved, setDraft, status, ready, clearDraft } = useDraft<Draft>(TOOL, EMPTY);
+  // An older draft may be missing newer fields.
+  const draft: Draft = { ...EMPTY, ...saved, messages: three(saved.messages || []) };
+  const [fromProfile, setFromProfile] = useState(false);
+  const [carried, setCarried] = useState<Handover | null>(null);
+  const [arrivedFrom, setArrivedFrom] = useState("");
+  const [planNote, setPlanNote] = useState("");
+  const [last, setLast] = useState<Previous | null>(null);
 
-  const setMessage = (i: number, value: string) =>
-    setMessages((prev) => prev.map((m, j) => (j === i ? value : m)));
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...EMPTY, ...d, ...patch }));
+
+  useHandover(TOOL, setCarried);
+
+  const loadFromPlan = async (quiet: boolean) => {
+    if (!quiet) setPlanNote("Looking for your Content Tool plan...");
+    try {
+      const plan = await loadPlanMessages();
+      if (!plan) {
+        if (!quiet) setPlanNote("No key messages found in your saved Content Tool plans yet.");
+        return;
+      }
+      setDraft((d) => {
+        // Never write over messages they have typed in the meantime.
+        if (quiet && (d.messages || []).some((m) => m && m.trim())) return d;
+        return { ...EMPTY, ...d, messages: three(plan.messages), messagesFrom: `Loaded from your Content Tool plan “${plan.title}”. Change them here for this drill only.` };
+      });
+      setPlanNote("");
+    } catch {
+      if (!quiet) setPlanNote("Could not reach your Story Bank to look for a plan. Type your messages in instead.");
+    }
+  };
+
+  // Once the saved draft has loaded: take in anything carried from another tool,
+  // otherwise open with "My work" and the latest Content Tool messages filled in.
+  useEffect(() => {
+    if (!ready || !profileReady) return;
+    if (carried) {
+      const messages = strings(carried.extra?.keyMessages);
+      setDraft((d) => ({
+        ...EMPTY,
+        ...d,
+        topic: carried.text?.trim() || d.topic,
+        messages: messages.length ? three(messages) : d.messages,
+        messagesFrom: messages.length ? `Carried over from the ${carried.from}. Change them here for this drill only.` : d.messagesFrom,
+      }));
+      setArrivedFrom(carried.from);
+      setFromProfile(false);
+      setCarried(null);
+      return;
+    }
+    if (arrivedFrom) return;
+    if (!draft.topic && profile.description) {
+      set({ topic: profile.description });
+      setFromProfile(true);
+    }
+    if (!draft.messages.some((m) => m.trim())) loadFromPlan(true);
+    // Runs when the draft and profile have loaded, and again if something is carried in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, profileReady, carried]);
+
+  // The last saved drill: its habit is where this one starts.
+  const refreshLast = () => {
+    loadPrevious("qa")
+      .then(setLast)
+      .catch(() => {});
+  };
+  useEffect(refreshLast, []);
+
+  const room = ROOMS.find((r) => r.value === draft.audience) || ROOMS[0];
+  const total = Number(draft.count) || 5;
+  const keyMessages = draft.messages.map((m) => m.trim()).filter(Boolean);
+  const canStart = draft.topic.trim().length >= 15;
+
+  const startDrill = (previous: Previous | null) => {
+    if (!canStart) return;
+    const config: PracticeConfig = {
+      mode: "qa",
+      topic: draft.topic.trim(),
+      keyMessages,
+      limitSeconds: QA_SECONDS,
+      setting: "a question from the floor",
+      describe: `Questions after your talk. In the room: ${room.label.toLowerCase()}. ${total} questions${draft.curveballs ? ", one of them a curveball" : ""}.`,
+      audience: room.value,
+    };
+    set({ sessionConfig: config, session: newSession(planQuestions("qa", total, { curveballs: draft.curveballs }), previous) });
+  };
+
+  // ── The hot seat takes the whole screen ───────────────────────────────────
+  if (draft.session && draft.sessionConfig) {
+    return (
+      <PracticeSession
+        key={draft.session.id}
+        config={draft.sessionConfig}
+        state={draft.session}
+        onState={(change) => setDraft((d) => (d.session ? { ...d, session: change(d.session) } : d))}
+        onExit={() => {
+          set({ session: null, sessionConfig: null });
+          refreshLast();
+        }}
+        onAgain={(previous) => startDrill(previous)}
+        aside={<DraftNote status={status} />}
+      />
+    );
+  }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <Link
-        href="/episode/3-audience"
-        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-navy transition-colors"
-      >
-        <ArrowLeft className="w-3 h-3" /> Episode 3: Audience
-      </Link>
-
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-ep3/30 flex items-center justify-center">
-            <MessagesSquare className="w-4 h-4 text-navy" />
+    <ToolShell
+      toolId={TOOL}
+      icon={MessagesSquare}
+      idea="The hot seat. One question at a time from the people in your room, and the five techniques one tap away."
+      aside={<DraftNote status={status} />}
+      input={
+        <Panel className="space-y-5">
+          {arrivedFrom && <ArrivedNote from={arrivedFrom} what="Your topic and key messages" onDismiss={() => setArrivedFrom("")} />}
+          <WorkField
+            id="qa-topic"
+            label="What is your talk about?"
+            hint="A few sentences: the subject, and what you are asking the room to think or do."
+            value={draft.topic}
+            onChange={(topic) => {
+              set({ topic });
+              setFromProfile(false);
+            }}
+            example={EXAMPLES.work}
+            fromProfile={fromProfile}
+            rows={5}
+          />
+          <div>
+            <Choice label="Who is in the room?" value={draft.audience} options={ROOMS.map((r) => ({ value: r.value as string, label: r.label }))} onChange={(audience) => set({ audience })} />
+            <p className="text-sm text-muted-ink mt-1.5">A funder and a first-year student ask different questions.</p>
           </div>
-          <h1 className="text-2xl font-bold text-navy">Q&amp;A Drill</h1>
-        </div>
-        <p className="text-sm text-gray-500 leading-relaxed">
-          The danger is almost never the question you prepared for, it&apos;s being
-          surprised into an opinion. Practise the questions an audience really asks,
-          one at a time, and get coaching on each answer.
+          <Choice label="How many questions?" value={draft.count} options={COUNTS} onChange={(count) => set({ count })} />
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={draft.curveballs}
+              aria-labelledby="qa-curveballs-label"
+              onClick={() => set({ curveballs: !draft.curveballs })}
+              className={cn("relative shrink-0 w-14 h-10 rounded-md border-2 border-navy transition-colors", draft.curveballs ? "bg-navy" : "bg-white")}
+            >
+              <span className={cn("absolute top-1 left-1 w-5 h-7 rounded-sm transition-transform", draft.curveballs ? "translate-x-6 bg-ep3" : "bg-navy")} aria-hidden />
+            </button>
+            <div>
+              <p id="qa-curveballs-label" className="text-sm font-semibold text-navy">
+                Curveballs: {draft.curveballs ? "on" : "off"}
+              </p>
+              <p className="text-sm text-muted-ink mt-0.5">Slips in one hostile or off-topic question, without telling you when.</p>
+            </div>
+          </div>
+          <fieldset className="space-y-3">
+            <legend className="block text-base font-semibold text-navy">Your key messages</legend>
+            <p className="text-sm text-muted-ink">Optional. With them, the coach can tell you whether you bridged back to one.</p>
+            {["First message", "Second message", "Third message"].map((label, i) => (
+              <TextField key={i} id={`qa-message-${i}`} label={label} value={draft.messages[i]} onChange={(v) => set({ messages: draft.messages.map((m, j) => (j === i ? v : m)), messagesFrom: "" })} />
+            ))}
+            {draft.messagesFrom && <p className="text-sm text-navy">{draft.messagesFrom}</p>}
+            {!keyMessages.length && (
+              <button type="button" onClick={() => loadFromPlan(false)} className="min-h-10 text-sm font-medium text-navy underline underline-offset-2 text-left">
+                Use the messages from my Content Tool plan
+              </button>
+            )}
+            {planNote && (
+              <p className="text-sm text-navy" role="status">
+                {planNote}
+              </p>
+            )}
+          </fieldset>
+          <div className="space-y-2">
+            <PrimaryButton className="w-full min-h-12" onClick={() => startDrill(last)} disabled={!canStart}>
+              <Play className="w-4 h-4" /> Take the hot seat
+            </PrimaryButton>
+            {!canStart && <p className="text-sm text-muted-ink">Say what the talk is about first, in a sentence or two.</p>}
+          </div>
+          {draft.topic && (
+            <button
+              type="button"
+              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              onClick={() => {
+                if (window.confirm("Clear this set-up and start again? Anything saved to your Story Bank stays.")) {
+                  clearDraft();
+                  setFromProfile(false);
+                }
+              }}
+            >
+              Start again
+            </button>
+          )}
+        </Panel>
+      }
+    >
+      <div className="rounded-lg bg-navy text-white p-5 sm:p-8">
+        <p className="font-head font-extrabold text-xl sm:text-3xl leading-snug">“The danger is almost never the question you prepared for, it's being surprised into an opinion.”</p>
+        <p className="text-base mt-4 leading-relaxed max-w-2xl">
+          So practise being surprised. Your coach plays someone in the room and asks one question at a time. Answer out loud, or type. You find out what kind of question it was after you have answered it.
         </p>
       </div>
 
-      {!running && (
-        <>
-          <Card className="border-navy/10 bg-navy/5">
-            <CardContent className="pt-4 pb-4">
-              <h2 className="text-sm font-semibold text-navy mb-2">Techniques to try</h2>
-              <ul className="space-y-2">
-                {TECHNIQUES.map((t) => (
-                  <li key={t.name} className="text-sm text-navy flex gap-2">
-                    <span className="text-ep3 shrink-0">&#8226;</span>
-                    <span>
-                      <strong>{t.name}:</strong> {t.detail}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="border-gray-200">
-            <CardContent className="pt-5 space-y-4">
-              <div>
-                <label className="text-xs font-medium text-gray-600 block mb-1">
-                  What is your talk about?
-                </label>
-                <Textarea
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  placeholder="e.g. A 15-minute talk to hospital managers on why we should screen older patients for hearing loss..."
-                  className="min-h-[100px] text-sm border-gray-300 focus:border-ep3 focus:ring-ep3"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-gray-600 block mb-1">
-                  Your key messages (optional)
-                </label>
-                <div className="space-y-2">
-                  {messages.map((m, i) => (
-                    <Input
-                      key={i}
-                      value={m}
-                      onChange={(e) => setMessage(i, e.target.value)}
-                      placeholder={`Key message ${i + 1}`}
-                      aria-label={`Key message ${i + 1}`}
-                      className="text-sm border-gray-300 focus:border-ep3 focus:ring-ep3"
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-medium text-gray-600 mb-1">How many questions?</p>
-                <div className="flex gap-2" role="group" aria-label="Number of questions">
-                  {QUESTION_COUNTS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setCount(n)}
-                      aria-pressed={count === n}
-                      className={`w-12 h-9 rounded-md border text-sm font-medium transition-colors ${
-                        count === n
-                          ? "border-navy bg-navy text-white"
-                          : "border-gray-300 text-navy hover:border-navy/40"
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <Button
-                  onClick={() => setRunning(true)}
-                  disabled={topic.trim().length < 20}
-                  className="bg-navy hover:bg-navy-light text-white gap-2"
-                >
-                  <Play className="w-4 h-4" /> Start the drill
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </>
+      {last?.habit && (
+        <div className="rounded-lg border-2 border-navy bg-white p-4 sm:p-5">
+          <p className="text-sm font-semibold text-navy">This drill starts from your last one. The habit to practise:</p>
+          <p className="text-lg text-navy mt-1.5 leading-relaxed">{last.habit}</p>
+        </div>
       )}
 
-      {running && (
-        <PracticeSession
-          mode="qa"
-          topic={topic.trim()}
-          keyMessages={messages}
-          maxQuestions={count}
-          onExit={() => setRunning(false)}
-        />
-      )}
-    </div>
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg text-navy">Five techniques, within reach the whole time</h2>
+          <p className="text-sm text-muted-ink mt-1">They sit beside the answer box during the drill. The coaching names the one you used, or the one the question called for.</p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {TECHNIQUES.map((t) => (
+            <li key={t.id} className="rounded-lg border border-navy/15 bg-white p-4">
+              <p className="flex items-center gap-2.5 text-base font-semibold text-navy">
+                <span className="ss-skew block w-2.5 h-5 bg-ep3 border border-navy/40 shrink-0" aria-hidden />
+                {t.name}
+              </p>
+              <p className="text-base text-navy/80 mt-2 leading-relaxed">{t.line}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="text-sm text-muted-ink">A ring counts down {QA_SECONDS} seconds while you speak: “Keep your replies short and offer to go deeper if they want it.”</p>
+    </ToolShell>
   );
 }

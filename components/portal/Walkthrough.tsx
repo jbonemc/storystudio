@@ -20,7 +20,7 @@ const COPY: Record<number, { headline: string; body: string }> = {
   },
   2: {
     headline: "Shape what you know into a story people remember.",
-    body: "Reshape a rough anecdote into proven story structures, see your work through the eyes of the people it affects, and find the one sentence that says what your work is fighting for.",
+    body: "See your work through the eyes of the people it affects, and find the one sentence that says what your work is fighting for.",
   },
   3: {
     headline: "Get your story to the right people, in the right way.",

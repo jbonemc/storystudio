@@ -5,7 +5,8 @@ export const TOOL_LABELS: Record<string, string> = {
   "content-tool": "Content Tool plans",
   metaphor: "Metaphors",
   language: "Language Analyser",
-  "story-coach": "Story Coach",
+  "story-coach": "Story structures",
+  opening: "Opening lines",
   prism: "Prisming",
   opposites: "Opposites",
   "should-statement": "Should Statements",
@@ -19,7 +20,7 @@ const KEY_LABELS: Record<string, string> = {
   whyItWorks: "Why it works", expandNote: "Extension", suggestedAnswer: "Suggested answer",
   blockingBridging: "Blocking and bridging", deliveryTips: "Delivery tips", likelyQuestions: "Likely questions",
   thirtySecond: "30-second version", usualFraming: "Your usual framing", useWhen: "Use it when",
-  usualMessage: "The message your audience expects", oppositeOf: "Opposite of", lands: "Where it lands", care: "Handle with care",
+  usualMessage: "The message your audience expects", oppositeOf: "Opposite of", lands: "The real point underneath", care: "Handle with care",
   readingTheRoom: "Reading the room", goingWell: "Going well", notGoingWell: "Not going well",
   draftFeedback: "Feedback on your draft", keyMessages: "Key messages", betterAnswer: "Better answer",
 };

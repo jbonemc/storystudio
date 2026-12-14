@@ -68,6 +68,94 @@ export async function callAI<T>(type: string, params: Record<string, unknown>): 
   return result as T;
 }
 
+// ── Streamed answers ────────────────────────────────────────────────────────
+
+export type AIStage = "sending" | "thinking" | "writing";
+
+interface StreamOptions<T> {
+  /** Called with the answer so far: finished items plus the one being written. */
+  onPartial?: (partial: T) => void;
+  /** Called when the coach moves from reading to thinking to writing. */
+  onStage?: (stage: AIStage) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Like callAI, but the answer arrives as it is written. Resolves with the
+ * finished, checked answer; onPartial fires along the way.
+ */
+export async function streamAI<T>(type: string, params: Record<string, unknown>, opts: StreamOptions<T> = {}): Promise<T> {
+  opts.onStage?.("sending");
+  let res: Response;
+  try {
+    res = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, stream: true, ...params }),
+      signal: opts.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw toAIError(null);
+  }
+
+  const isStream = (res.headers.get("content-type") || "").includes("ndjson");
+  if (!res.ok || !isStream || !res.body) {
+    // Errors, and the local demo without an API key, come back as plain JSON.
+    let data: { result?: unknown; error?: string } = {};
+    try {
+      data = await res.json();
+    } catch {}
+    if (!res.ok) {
+      throw new AIRequestError(
+        FALLBACK_MESSAGES[res.status] || data.error || "Something went wrong on our side. Please try again.",
+        res.status
+      );
+    }
+    if (data.result == null) throw new AIRequestError("The AI sent back an empty answer. Please try again.", res.status);
+    return data.result as T;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: T | undefined;
+  const handle = (line: string) => {
+    if (!line.trim()) return;
+    let msg: { s?: AIStage; p?: T; result?: T; error?: string; status?: number };
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    if (msg.s) opts.onStage?.(msg.s);
+    if (msg.p != null) opts.onPartial?.(msg.p);
+    if (msg.result != null) result = msg.result;
+    if (msg.error) throw new AIRequestError(msg.error, msg.status || 502);
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl: number;
+      while ((nl = buffer.indexOf("\n")) !== -1) {
+        handle(buffer.slice(0, nl));
+        buffer = buffer.slice(nl + 1);
+      }
+    }
+    handle(buffer);
+  } catch (err) {
+    if (err instanceof AIRequestError) throw err;
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new AIRequestError("The connection dropped before the answer finished. Please try again.", 0);
+  }
+  if (result == null || (Array.isArray(result) && result.length === 0)) {
+    throw new AIRequestError("The AI sent back an empty answer. Please try again.", 502);
+  }
+  return result;
+}
+
 export async function aiSummariseDocument(documents: string): Promise<string> {
   return callAI<string>("summariseDocument", { documents });
 }

@@ -5,11 +5,12 @@ import { createClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { jwtVerify } from "jose";
 import { rateLimit } from "@/lib/rate-limit";
-import { TOOLS } from "@/lib/ai/prompts";
+import { TOOLS, type ToolDef } from "@/lib/ai/prompts";
 import { SYSTEM_PROMPT } from "@/lib/ai/system";
-import { tierConfig, estimateCost, type Tier } from "@/lib/ai/models";
+import { tierConfig, estimateCost } from "@/lib/ai/models";
 import { mockFallback } from "@/lib/ai/mockFallback";
 import { tidy } from "@/lib/ai/style";
+import { parsePartialJSON } from "@/lib/ai/partialJson";
 
 // Deep calls think before answering and can take 30 to 60 seconds.
 export const maxDuration = 120;
@@ -35,20 +36,8 @@ interface RequestContext {
   userEmail: string;
 }
 
-async function callClaude(prompt: string, tier: Tier, ctx: RequestContext): Promise<string> {
-  if (!client) throw new Error("No API key");
-  const cfg = tierConfig(tier);
-  const msg = await client.messages.create({
-    model: cfg.model,
-    max_tokens: cfg.maxTokens,
-    // The system prompt is identical on every call, so cache it.
-    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: prompt }],
-    ...cfg.extra,
-  } as Anthropic.MessageCreateParamsNonStreaming);
-
-  // Log usage (fire-and-forget, don't block the response).
-  const usage = msg.usage;
+function logUsage(usage: Anthropic.Usage | undefined, model: string, ctx: RequestContext) {
+  // Fire-and-forget: the log must never block or break the answer.
   const inputTokens =
     (usage?.input_tokens || 0) +
     (usage?.cache_creation_input_tokens || 0) +
@@ -59,23 +48,121 @@ async function callClaude(prompt: string, tier: Tier, ctx: RequestContext): Prom
     .insert({
       user_email: ctx.userEmail,
       tool_type: ctx.toolType,
-      endpoint: `ai:${cfg.model}`,
+      endpoint: `ai:${model}`,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
-      estimated_cost: estimateCost(cfg.model, inputTokens, outputTokens),
+      estimated_cost: estimateCost(model, inputTokens, outputTokens),
     })
     .then(({ error }) => {
       if (error) console.error("Usage log error:", error.message);
     });
+}
+
+const REFUSAL =
+  "The AI declined to answer this one. That occasionally happens with medical or biological topics. Try rewording, or describe the work in more general terms.";
+const TOO_LONG = "The answer ran too long and was cut off. Try a shorter input.";
+const UNAVAILABLE = "The AI service is temporarily unavailable. Please try again in a moment.";
+
+/**
+ * Streams the answer as lines of JSON (one object per line):
+ *   {"s": "thinking" | "writing"}  what the coach is doing
+ *   {"p": ...}                     the answer so far (finished items plus the one being written)
+ *   {"result": ...}                the finished, checked answer
+ *   {"error": "...", "status": N}  a message that is safe to show
+ * The screen shows "p" as it arrives and replaces it with "result" at the end.
+ */
+function streamClaude(tool: ToolDef, params: Record<string, unknown>, ctx: RequestContext): Response {
+  const cfg = tierConfig(tool.tier, tool.effort);
+  const encoder = new TextEncoder();
+  const shape = (parsed: unknown) =>
+    parsed && typeof parsed === "object" ? tidy(tool.pick ? tool.pick(parsed as Record<string, unknown>) : parsed) : undefined;
+
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (obj: unknown) => controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+      try {
+        const stream = client!.messages.stream({
+          model: cfg.model,
+          max_tokens: cfg.maxTokens,
+          system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+          messages: [{ role: "user", content: tool.build(params) }],
+          ...cfg.extra,
+        } as Anthropic.MessageStreamParams);
+
+        let text = "";
+        let lastSent = 0;
+        let lastJSON = "";
+        let stage = "";
+        const setStage = (s: string) => {
+          if (s !== stage) send({ s: (stage = s) });
+        };
+        stream.on("streamEvent", (ev) => {
+          if (ev.type === "content_block_start") {
+            setStage(ev.content_block.type === "text" ? "writing" : "thinking");
+          }
+        });
+        stream.on("text", (delta) => {
+          text += delta;
+          const now = Date.now();
+          if (now - lastSent < 90) return;
+          const partial = shape(parsePartialJSON(text));
+          if (partial == null) return;
+          const json = JSON.stringify(partial);
+          if (json === lastJSON) return;
+          lastJSON = json;
+          lastSent = now;
+          send({ p: partial });
+        });
+
+        const msg = await stream.finalMessage();
+        logUsage(msg.usage, cfg.model, ctx);
+        if (msg.stop_reason === "refusal") send({ error: REFUSAL, status: 422 });
+        else if (msg.stop_reason === "max_tokens") send({ error: TOO_LONG, status: 502 });
+        else {
+          const result = shape(await parseJSON<Record<string, unknown>>(text));
+          if (result == null) throw new Error("Model response missing expected field");
+          send({ result });
+        }
+      } catch (err) {
+        console.error("AI stream error for type:", ctx.toolType, "-", err instanceof Error ? err.message : err);
+        try {
+          send({ error: UNAVAILABLE, status: 502 });
+        } catch {}
+      } finally {
+        try {
+          controller.close();
+        } catch {}
+      }
+    },
+  });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
+}
+
+async function callClaude(prompt: string, tool: ToolDef, ctx: RequestContext): Promise<string> {
+  if (!client) throw new Error("No API key");
+  const cfg = tierConfig(tool.tier, tool.effort);
+  const msg = await client.messages.create({
+    model: cfg.model,
+    max_tokens: cfg.maxTokens,
+    // The system prompt is identical on every call, so cache it.
+    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: prompt }],
+    ...cfg.extra,
+  } as Anthropic.MessageCreateParamsNonStreaming);
+
+  logUsage(msg.usage, cfg.model, ctx);
 
   if (msg.stop_reason === "refusal") {
-    throw new FriendlyError(
-      "The AI declined to answer this one. That occasionally happens with medical or biological topics. Try rewording, or describe the work in more general terms.",
-      422
-    );
+    throw new FriendlyError(REFUSAL, 422);
   }
   if (msg.stop_reason === "max_tokens") {
-    throw new FriendlyError("The answer ran too long and was cut off. Try a shorter input.", 502);
+    throw new FriendlyError(TOO_LONG, 502);
   }
   // Deep calls return thinking blocks first; the answer is the text block.
   const text = msg.content.find((b): b is Anthropic.TextBlock => b.type === "text");
@@ -92,8 +179,12 @@ async function parseJSON<T>(text: string): Promise<T> {
     // The model sometimes adds a line of commentary before or after the JSON.
     // Pull out the first balanced object or array instead of giving up.
     const extracted = extractFirstJSON(cleaned);
-    if (extracted === null) throw new Error("No JSON found in model response");
-    return JSON.parse(extracted) as T;
+    if (extracted !== null) return JSON.parse(extracted) as T;
+    // The model sometimes stops one bracket short. Close what it left open.
+    const start = cleaned.search(/[{[]/);
+    const repaired = start >= 0 ? parsePartialJSON(cleaned.slice(start)) : undefined;
+    if (repaired && typeof repaired === "object") return repaired as T;
+    throw new Error("No JSON found in model response");
   }
 }
 
@@ -160,7 +251,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { type, ...params } = body as { type: string } & Record<string, unknown>;
+  const { type, stream: wantsStream, ...params } = body as { type: string; stream?: boolean } & Record<string, unknown>;
 
   // Only signed-in participants may use the AI. The middleware lets every
   // /api/ path through, so this route has to check for itself.
@@ -178,8 +269,10 @@ export async function POST(req: NextRequest) {
   // Local demo without an API key: canned answers where they exist.
   if (!client) return mockFallback(type, params);
 
+  if (wantsStream) return streamClaude(tool, params, { toolType: String(type), userEmail });
+
   try {
-    const raw = await callClaude(tool.build(params), tool.tier, { toolType: String(type), userEmail });
+    const raw = await callClaude(tool.build(params), tool, { toolType: String(type), userEmail });
     const parsed = await parseJSON<Record<string, unknown>>(raw);
     const result = tidy(tool.pick ? tool.pick(parsed) : parsed);
     if (result == null) throw new Error("Model response missing expected field");
@@ -190,7 +283,7 @@ export async function POST(req: NextRequest) {
     }
     console.error("AI API error for type:", type, "-", err instanceof Error ? err.message : err);
     return NextResponse.json(
-      { error: "The AI service is temporarily unavailable. Please try again in a moment." },
+      { error: UNAVAILABLE },
       { status: 502 }
     );
   }

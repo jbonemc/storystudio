@@ -81,14 +81,6 @@ export function mockFallback(type: string, params: Record<string, unknown>) {
           overall: "Your text leans heavily on logical language, which builds credibility but may not hold attention on its own. Try adding visual metaphors and emotional hooks to create a more balanced and compelling piece.",
         },
       });
-    case "structureStory":
-      return NextResponse.json({
-        result: {
-          pip: { problem: "The challenge your audience faces is real and urgent — name it clearly and make them feel the gap between what is and what should be.", inspiration: "Your approach is different because it addresses what others have missed — be specific about the mechanism or insight.", payoff: "If this works, describe the changed world — not the academic contribution, but the human outcome.", coaching: "Lead with the problem to create tension, then let the inspiration resolve it. The payoff should feel inevitable by the time you reach it." },
-          scr: { setup: "Set the scene with a specific moment, place, or person that draws the listener in.", conflict: "Introduce the obstacle, the surprise, or the thing that went wrong — this is where attention peaks.", resolution: "Show how the conflict was resolved and what it means for the future.", coaching: "Do not rush to the resolution. The conflict is where your audience is most engaged — let it breathe." },
-          pep: { past: "Describe how things were before your work began — the status quo that needed changing.", event: "What happened? What was the turning point, discovery, or decision that changed things?", present: "Where are things now, and what does that mean for what comes next?", coaching: "This structure works brilliantly for personal stories and origin stories. Keep the 'event' vivid and specific." },
-        },
-      });
     case "generatePrisms":
       return NextResponse.json({
         result: [

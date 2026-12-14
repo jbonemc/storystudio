@@ -16,6 +16,15 @@ const RESOURCES = [
   { name: "Content Tool", file: "content-tool.pdf", description: "The 13-item communication planning template" },
 ];
 
+// A suggested order for working alone: say what you do, find what it stands
+// for, build the plan, then practise it.
+const ROUTE = [
+  { title: "Describe your work once", body: "Every tool opens with it already filled in.", action: "Open My work", href: "/my-work", colour: "bg-navy" },
+  { title: "Find your Should Statement", body: "The one sentence that says what your work is fighting for.", action: "Open the builder", href: "/episode/2-story/should-statement", colour: "bg-ep2" },
+  { title: "Build your plan", body: "Why, Who, three messages with their proof, and your Watchout.", action: "Open the Content Tool", href: "/episode/3-audience/content-tool", colour: "bg-ep3" },
+  { title: "Practise it out loud", body: "Answer real questions and get coaching on what you said.", action: "Open Interview Prep", href: "/episode/3-audience/interview-prep", colour: "bg-ep3" },
+];
+
 // Flat episode colours from the theme tokens, so all three cards read as one set.
 const CARD_COLOURS: Record<number, string> = {
   1: "bg-ep1",
@@ -153,6 +162,31 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* A suggested route for someone working alone after the course */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-14 sm:pt-16">
+        <h2 className="text-2xl text-navy">Not sure where to start?</h2>
+        <p className="text-base text-navy/80 mt-2 max-w-2xl leading-relaxed">
+          Follow this route. Each tool hands what you make to the next one, and everything you keep
+          is waiting in your Story Bank.
+        </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+          {ROUTE.map((r) => (
+            <Link
+              key={r.href}
+              href={r.href}
+              className="group flex flex-col rounded-lg border border-navy/15 bg-white hover:border-navy p-5 transition-colors"
+            >
+              <span className={`ss-skew ${r.colour} w-8 h-3`} aria-hidden />
+              <span className="font-head font-extrabold tracking-wide text-lg text-navy mt-3">{r.title}</span>
+              <span className="text-base text-navy/80 mt-1 leading-relaxed flex-1">{r.body}</span>
+              <span className="text-sm font-semibold text-navy mt-3 underline underline-offset-4 decoration-2 group-hover:decoration-ep2">
+                {r.action}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
       {/* How it works: animated steps */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
         <motion.div
@@ -162,7 +196,7 @@ export default function DashboardPage() {
           viewport={{ once: true, margin: "-50px" }}
         >
           <h2 className="text-2xl font-bold text-navy">
-            Three episodes. Ten AI tools. Unlimited practice.
+            Three episodes. Nine AI tools. Unlimited practice.
           </h2>
         </motion.div>
 
@@ -177,7 +211,7 @@ export default function DashboardPage() {
             {
               step: "2",
               title: "Practice",
-              desc: "Use AI tools to apply what you learned. Generate metaphors, analyse language, structure stories, prep for interviews.",
+              desc: "Use AI tools to apply what you learned. Generate metaphors, analyse language, build your plan, prep for interviews.",
               colour: "bg-ep2",
             },
             {

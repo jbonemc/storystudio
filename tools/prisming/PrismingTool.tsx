@@ -1,42 +1,98 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { RefreshCw, ArrowLeft, Sparkles, Users } from "lucide-react";
-import Link from "next/link";
+// Prisming: shifting the central character of the story. The participant
+// describes their work, sees it through five or six other people's eyes, picks
+// the most interesting person and gets an opening told from where they stand.
+
+import { useEffect, useState } from "react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { callAI, toAIError, type AIRequestError } from "@/lib/aiClient";
+import { useDraft, useProfile } from "@/lib/workspace";
+import { EXAMPLES } from "@/lib/examples";
 import { AIErrorNotice } from "@/components/portal/AIErrorNotice";
 import { SaveButton } from "@/components/portal/SaveButton";
+import {
+  CoachStatus,
+  DraftNote,
+  NextStep,
+  Panel,
+  PrimaryButton,
+  QuietButton,
+  ResultCard,
+  SectionTitle,
+  TextField,
+  ToolShell,
+  UseIn,
+  Waiting,
+  WorkField,
+  useAIJob,
+} from "@/components/tool/kit";
+import { cn } from "@/lib/utils";
 
-interface PrismResult {
+const TOOL = "prisming";
+const EPISODE = 2;
+
+interface Prism {
+  stakeholder?: string;
+  angle?: string;
+  perspective?: string;
+}
+interface Opening {
   stakeholder: string;
-  perspective: string;
-  angle: string;
+  opening: string;
+  why: string;
+}
+interface Draft {
+  description: string;
+  audience: string;
+  prisms: Prism[];
+  chosen: number | null;
+  opening: Opening | null;
 }
 
+const EMPTY: Draft = { description: "", audience: "", prisms: [], chosen: null, opening: null };
+
 export function PrismingTool() {
-  const [input, setInput] = useState("");
-  const [prisms, setPrisms] = useState<PrismResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [error, setError] = useState<AIRequestError | null>(null);
-  const [opening, setOpening] = useState<{ index: number; opening: string; why: string } | null>(null);
+  const { profile, ready: profileReady } = useProfile();
+  const { draft, setDraft, status, ready, clearDraft } = useDraft<Draft>(TOOL, EMPTY);
+  const job = useAIJob<Prism[]>();
+  const [fromProfile, setFromProfile] = useState(false);
   const [writing, setWriting] = useState(false);
   const [openingError, setOpeningError] = useState<AIRequestError | null>(null);
 
-  const handleOpening = async (index: number) => {
-    const p = prisms[index];
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+
+  // Open with "My work" already in the box.
+  useEffect(() => {
+    if (ready && profileReady && !draft.description && profile.description) {
+      set({ description: profile.description });
+      setFromProfile(true);
+    }
+    // Runs once, when both have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, profileReady]);
+
+  const generate = async () => {
+    if (draft.description.trim().length < 20) return;
+    const result = await job.run("generatePrisms", { description: draft.description });
+    if (!Array.isArray(result)) return;
+    set({ prisms: result.filter((p) => p && p.stakeholder), chosen: null, opening: null });
+    job.setData(null);
+  };
+
+  const writeOpening = async (index: number) => {
+    const p = draft.prisms[index];
+    if (!p?.stakeholder) return;
     setWriting(true);
     setOpeningError(null);
     try {
       const r = await callAI<{ opening: string; why: string }>("prismOpening", {
-        description: input,
+        description: draft.description,
         stakeholder: p.stakeholder,
         angle: p.angle,
+        audience: draft.audience || undefined,
       });
-      setOpening({ index, ...r });
+      set({ opening: { stakeholder: p.stakeholder, opening: r.opening, why: r.why } });
     } catch (err) {
       setOpeningError(toAIError(err));
     } finally {
@@ -44,138 +100,153 @@ export function PrismingTool() {
     }
   };
 
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await callAI<PrismResult[]>("generatePrisms", { description: input });
-      setPrisms(result);
-      setSelected(null);
-      setOpening(null);
-    } catch (err) {
-      setError(toAIError(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const COLOURS = ["#8b5cf6", "#ec4899", "#f59e0b", "#22c55e", "#0ea5e9", "#ef4444"];
+  const streaming = job.running && Array.isArray(job.data) ? job.data : null;
+  const list = streaming || draft.prisms;
+  const hasResults = draft.prisms.length > 0;
+  const chosen = draft.chosen !== null ? draft.prisms[draft.chosen] : null;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <Link
-        href="/episode/2-story"
-        className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-navy transition-colors"
-      >
-        <ArrowLeft className="w-3 h-3" /> Episode 2: Story
-      </Link>
-
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-ep2/30 flex items-center justify-center">
-            <RefreshCw className="w-4 h-4 text-navy" />
-          </div>
-          <h1 className="text-2xl font-bold text-navy">Prisming Tool</h1>
-        </div>
-        <p className="text-sm text-gray-500 leading-relaxed">
-          Describe your work or project. The AI will identify different
-          stakeholders affected by it and retell your story from each of their
-          perspectives, revealing angles you may not have considered.
-        </p>
-      </div>
-
-      <Card className="border-gray-200">
-        <CardContent className="pt-5">
-          <Textarea
-            value={input}
-            onChange={(e) => { setInput(e.target.value); setPrisms([]); }}
-            placeholder="Describe your work, research, or project..."
-            className="min-h-[120px] text-sm border-gray-300 focus:border-ep2 focus:ring-ep2"
+    <ToolShell
+      toolId={TOOL}
+      icon={RefreshCw}
+      idea="Prisming means shifting the central character of the story. One piece of work can give you five stories instead of one."
+      aside={<DraftNote status={status} />}
+      input={
+        <Panel className="space-y-5">
+          <WorkField
+            id="prism-work"
+            label="What is the work?"
+            hint="A few sentences on what you do and who it touches. The more real detail you give, the more each person has to notice."
+            value={draft.description}
+            onChange={(description) => {
+              set({ description });
+              setFromProfile(false);
+            }}
+            example={EXAMPLES.work}
+            fromProfile={fromProfile}
+            rows={7}
           />
-          <div className="flex justify-end mt-3">
-            <Button
-              onClick={handleGenerate}
-              disabled={input.trim().length < 20 || loading}
-              className="bg-navy hover:bg-navy-light text-white gap-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              {loading ? "Finding perspectives..." : "Find Perspectives"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {error && <AIErrorNotice error={error} onRetry={handleGenerate} />}
-
-      {prisms.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Users className="w-4 h-4 text-navy/40" />
-            <h2 className="text-sm font-semibold text-navy">
-              {prisms.length} perspectives on your work
-            </h2>
-          </div>
-          <p className="text-xs text-gray-500">
-            These are imagined voices to help you find new angles. Check anything
-            you plan to say in public against what the people involved have told you.
-          </p>
-          {prisms.map((p, i) => (
+          <PrimaryButton className="w-full" onClick={generate} busy={job.running} disabled={draft.description.trim().length < 20}>
+            {hasResults ? "Find other people" : "Find the people in my story"}
+          </PrimaryButton>
+          {hasResults && (
             <button
-              key={i}
-              onClick={() => setSelected(selected === i ? null : i)}
-              className={`block w-full text-left rounded-lg border p-4 transition-all ${
-                selected === i
-                  ? "border-navy/30 shadow-md bg-white"
-                  : "border-gray-100 bg-gray-50 hover:border-gray-200"
-              }`}
+              type="button"
+              className="text-sm font-medium text-navy underline underline-offset-2 min-h-10"
+              onClick={() => {
+                if (window.confirm("Clear this tool and start again? Anything saved to your Story Bank stays.")) {
+                  clearDraft();
+                  job.reset();
+                }
+              }}
             >
-              <div className="flex items-center gap-3 mb-1">
-                <div
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ backgroundColor: COLOURS[i % COLOURS.length] }}
-                />
-                <h3 className="text-sm font-semibold text-navy">
-                  {p.stakeholder}
-                </h3>
-              </div>
-              <p className="text-xs text-gray-500 ml-6">{p.angle}</p>
-              {selected === i && (
-                <div className="mt-3 ml-6 p-3 bg-ep2-light/40 rounded border border-ep2/20">
-                  <p className="text-sm text-navy leading-relaxed">
-                    {p.perspective}
-                  </p>
-                </div>
-              )}
+              Start again
             </button>
-          ))}
-
-          {selected !== null && prisms[selected] && (
-            <div className="rounded-lg border border-ep2/40 bg-white p-4 space-y-3">
-              <p className="text-sm text-navy">
-                <strong>Tell it from here.</strong> Pick the most interesting person on your list and
-                tell your story from their point of view.
-              </p>
-              <Button onClick={() => handleOpening(selected)} disabled={writing} size="sm" className="bg-navy hover:bg-navy-light text-white gap-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                {writing ? "Writing..." : `Write my opening as ${prisms[selected].stakeholder}`}
-              </Button>
-              {openingError && <AIErrorNotice error={openingError} onRetry={() => handleOpening(selected)} />}
-              {opening?.index === selected && (
-                <div className="space-y-2">
-                  <p className="text-sm text-navy leading-relaxed bg-ep2-light/40 rounded p-3 border border-ep2/20">{opening.opening}</p>
-                  <p className="text-xs text-gray-500">{opening.why}</p>
-                </div>
-              )}
-            </div>
           )}
+        </Panel>
+      }
+    >
+      {job.error && <AIErrorNotice error={job.error} onRetry={generate} />}
 
+      <CoachStatus
+        stage={job.stage}
+        lines={{ sending: "Reading your work", thinking: "Listing everyone it touches, directly and indirectly", writing: "Telling it from where each of them stands" }}
+      />
+
+      {!list.length && !job.running && !job.error && (
+        <Waiting episode={EPISODE} title="Who else is in this story?">
+          List everyone affected, directly and indirectly. Be as diverse and far-reaching as
+          possible. Then pick the most interesting person on your list and tell your story from
+          their point of view.
+        </Waiting>
+      )}
+
+      {list.length > 0 && (
+        <section className="space-y-4">
+          <SectionTitle note="These are imagined voices to help you find new angles. Check anything you plan to say in public against what the people involved have told you.">
+            Your work, through other people&apos;s eyes
+          </SectionTitle>
+          {list.map((p, i) => {
+            if (!p?.stakeholder) return null;
+            const isChosen = !streaming && draft.chosen === i;
+            return (
+              <div key={i} className={cn("rounded-lg border bg-white p-4 sm:p-5 space-y-3", isChosen ? "border-navy ring-2 ring-navy" : "border-navy/15")}>
+                <div className="flex items-start gap-3">
+                  <span className="ss-skew bg-ep2 w-3 h-6 shrink-0 mt-1" aria-hidden />
+                  <div>
+                    <h3 className="font-head font-extrabold tracking-wide text-lg sm:text-xl text-navy leading-snug">{p.stakeholder}</h3>
+                    {p.angle && <p className="text-base text-navy/80 mt-1 leading-relaxed">{p.angle}</p>}
+                  </div>
+                </div>
+                {p.perspective && <p className="text-lg text-navy leading-relaxed border-l-4 border-ep2 pl-4">{p.perspective}</p>}
+                {!streaming && (
+                  <QuietButton active={isChosen} onClick={() => set({ chosen: isChosen ? null : i })}>
+                    {isChosen ? "This is my person" : "Tell it from here"}
+                  </QuietButton>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {chosen && !streaming && (
+        <Panel className="space-y-4">
+          <SectionTitle>Open your talk as {chosen.stakeholder}</SectionTitle>
+          <TextField
+            id="prism-audience"
+            label="Who will be listening? (optional)"
+            hint="The opening is shaped for them."
+            value={draft.audience}
+            onChange={(audience) => set({ audience })}
+            placeholder="e.g. a funding panel, a room of GPs, a school assembly"
+          />
+          <PrimaryButton onClick={() => writeOpening(draft.chosen as number)} busy={writing}>
+            {writing && <Loader2 className="w-4 h-4 animate-spin" />}
+            {draft.opening?.stakeholder === chosen.stakeholder ? "Write it again" : "Write my opening"}
+          </PrimaryButton>
+          {openingError && <AIErrorNotice error={openingError} onRetry={() => writeOpening(draft.chosen as number)} />}
+        </Panel>
+      )}
+
+      {draft.opening && !streaming && (
+        <section className="space-y-3">
+          <ResultCard
+            episode={EPISODE}
+            label={`Your opening, told through ${draft.opening.stakeholder}`}
+            text={draft.opening.opening}
+            onText={(t) => set({ opening: draft.opening ? { ...draft.opening, opening: t } : null })}
+            context={`The opening of a talk about this work: ${draft.description.slice(0, 800)}`}
+            actions={
+              <>
+                <UseIn label="Use in my Content Tool plan" to="content-tool" kind="opening" text={draft.opening.opening} from="Prisming Tool" />
+                <UseIn label="Check it in the Language Analyser" to="language-analyser" kind="text" text={draft.opening.opening} from="Prisming Tool" />
+              </>
+            }
+          >
+            {draft.opening.why && <p className="text-base text-navy/80 leading-relaxed">{draft.opening.why}</p>}
+          </ResultCard>
+        </section>
+      )}
+
+      {hasResults && !streaming && (
+        <>
           <SaveButton
             tool="prism"
-            title={`Prisms: ${input.trim().slice(0, 60)}`}
-            data={{ input: { description: input }, result: prisms, opening: opening ? { stakeholder: prisms[opening.index]?.stakeholder, text: opening.opening } : null }}
+            title={`Prisms: ${draft.description.trim().slice(0, 60)}`}
+            data={{
+              input: { description: draft.description },
+              result: draft.prisms,
+              opening: draft.opening ? { stakeholder: draft.opening.stakeholder, opening: draft.opening.opening } : null,
+            }}
           />
-        </div>
+          <NextStep episode={EPISODE}>
+            Pick the most interesting person on your list, not the most obvious one. Instead of
+            always telling the patient&apos;s story, tell the story of the person who cares for the
+            patient.
+          </NextStep>
+        </>
       )}
-    </div>
+    </ToolShell>
   );
 }

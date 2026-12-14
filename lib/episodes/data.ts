@@ -154,18 +154,10 @@ export const episodes: Episode[] = [
     ],
     tools: [
       {
-        id: "story-coach",
-        title: "Story Structure Coach",
-        description:
-          "Input a rough story or anecdote and see it restructured into PIP, Setup-Conflict-Resolution, and Past-Event-Present formats with coaching notes.",
-        href: "/episode/2-story/story-coach",
-        icon: "BookOpen",
-      },
-      {
         id: "prisming",
         title: "Prisming Tool",
         description:
-          "Describe your work and discover 5+ different perspectives from which to tell its story. See your narrative through the eyes of patients, funders, communities, and more.",
+          "Shift the central character of your story. See your work through the eyes of five or six people it touches, then open your talk from where one of them stands.",
         href: "/episode/2-story/prisming",
         icon: "RefreshCw",
       },
@@ -211,7 +203,7 @@ export const episodes: Episode[] = [
       {
         title: "Communication Barriers",
         description:
-          "Six types of barrier that stop your message getting through: Physical, Cultural, Language, Perceptual, Interpersonal, and Gendered. Awareness of these helps you adapt your delivery.",
+          "Before you blame the message, check the barriers. There are five: Physical, Cultural, Language, Perception (who they think you are) and the Messenger. Sometimes the right thing is for someone else to say it.",
       },
       {
         title: "Active Listening",
