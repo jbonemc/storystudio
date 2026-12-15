@@ -244,3 +244,8 @@ A secondary issue: even without scanners, the PKCE `code_verifier` cookie was no
 - 2026-12-15: **How to Be Interviewed PDF rebranded** (Jonathan's request) and swapped in at `public/downloads/How-to-Be-Interviewed.pdf` (same address, 7.6 MB down to about 2 MB). A4, 8 pages, matching the Content Tool Guide. Source and `build.py` in the parent folder, `How to Be Interviewed Guide/`; the 2021 original is still `How to Be Interviewed.pdf` there. His wording kept, except typos and two unfinished phrases removed ("an eye-catching photo", "or the content only"). Stock and celebrity photos dropped. Open: the text still recommends Skype, which has closed, and mentions Twitter.
 
 - 2026-12-15: Interview guide wording updated on Jonathan's yes: Skype is now "video calls", "twitter page" is now "social media pages". This closes the open point in the entry above.
+
+## 2026-12-15: Interview guide photos and checklist
+- Requested: Unsplash photos in the How to Be Interviewed guide, plus a printable pre-interview checklist page including "Content Tool filled out?".
+- Changed: five free black and white photos (credits in `../How to Be Interviewed Guide/PHOTO-CREDITS.md`), "How do I look?" now has its own page, new checklist on page 8. Guide is 10 pages, about 1.5 MB.
+- Verified: every page viewed, no overruns, existing wording unchanged against the previous version. Not checked: download from a signed-in participant account.
