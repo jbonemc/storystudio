@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { episodes } from "@/lib/episodes/data";
-import { Bookmark, UserRound } from "lucide-react";
+import { Icon } from "@/components/portal/Icon";
 
 const EPISODE_COLOURS: Record<number, string> = {
   1: "bg-ep1",
@@ -59,7 +59,7 @@ export function PortalNav() {
                   : "text-on-navy hover:text-white hover:bg-white/10"
               }`}
             >
-              <UserRound className="w-4 h-4" />
+              <Icon name="my-work-on-navy" className="w-6 h-6" />
               <span className="hidden sm:inline">My work</span>
             </Link>
             <Link
@@ -70,7 +70,7 @@ export function PortalNav() {
                   : "text-on-navy hover:text-white hover:bg-white/10"
               }`}
             >
-              <Bookmark className="w-4 h-4" />
+              <Icon name="story-bank-on-navy" className="w-6 h-6" />
               <span className="hidden sm:inline">Story Bank</span>
             </Link>
           </nav>

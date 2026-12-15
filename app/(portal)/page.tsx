@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { episodes } from "@/lib/episodes/data";
-import { TOOL_ICONS as ICONS, FallbackToolIcon } from "@/lib/episodes/icons";
+import { EPISODE_ICON, Icon } from "@/components/portal/Icon";
 import Walkthrough, { useWalkthrough } from "@/components/portal/Walkthrough";
 import { createClient } from "@/lib/supabase/client";
 import { EP, LINK_CARD, SectionTitle, WRAP, type EpisodeNumber } from "@/components/tool/kit";
@@ -73,19 +73,17 @@ export default function DashboardPage() {
             const n = ep.number as EpisodeNumber;
             return (
               <Link key={ep.slug} href={`/episode/${ep.slug}`} className={cn(LINK_CARD, EP[n].accent)}>
-                <span className="ss-label text-muted-ink">Episode {ep.number}</span>
+                <Icon name={EPISODE_ICON[ep.number]} className="w-16 h-16" />
+                <span className="ss-label text-muted-ink mt-4">Episode {ep.number}</span>
                 <h2 className="ss-h2 text-navy mt-2">{ep.title}</h2>
                 <p className="text-base text-navy mt-2 leading-normal">{ep.subtitle}</p>
                 <ul className="mt-6 border-t-2 border-navy">
-                  {ep.tools.map((tool) => {
-                    const Icon = ICONS[tool.icon] || FallbackToolIcon;
-                    return (
-                      <li key={tool.id} className="flex items-center gap-3 py-2.5 border-b border-navy/20 text-base text-navy leading-snug">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        {tool.title}
-                      </li>
-                    );
-                  })}
+                  {ep.tools.map((tool) => (
+                    <li key={tool.id} className="flex items-center gap-3 py-2.5 border-b border-navy/20 text-base text-navy leading-snug">
+                      <Icon name={tool.icon} className="w-7 h-7" />
+                      {tool.title}
+                    </li>
+                  ))}
                 </ul>
                 <span className="mt-auto pt-6">
                   <span className="ss-link inline-flex items-center gap-1.5 text-base">
@@ -170,7 +168,7 @@ function ResourcesSection() {
               <span className="text-base text-navy mt-2 leading-normal flex-1">{resource.description}</span>
               <span className="pt-6">
                 <span className="ss-link inline-flex items-center gap-1.5 text-base">
-                  <Download className="w-4 h-4" /> Download the PDF
+                  <Icon name="download" className="w-6 h-6" /> Download the PDF
                 </span>
               </span>
             </button>

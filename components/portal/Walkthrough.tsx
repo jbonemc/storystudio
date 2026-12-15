@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { episodes } from "@/lib/episodes/data";
-import { TOOL_ICONS, FallbackToolIcon } from "@/lib/episodes/icons";
-import { PrimaryButton, QuietButton, Slant } from "@/components/tool/kit";
+import { Icon } from "@/components/portal/Icon";
+import { PrimaryButton, QuietButton } from "@/components/tool/kit";
 
 // Remembers that this browser has seen the tour, so it only opens by itself once.
 // It is a convenience only: if storage is blocked the tour simply shows again.
@@ -116,17 +116,12 @@ export default function Walkthrough({ open, onClose }: { open: boolean; onClose:
         <div className="px-6 pt-5">
           <p className="text-base leading-relaxed text-navy">{copy.body}</p>
           <ul className="mt-4 space-y-2">
-            {ep.tools.map((tool) => {
-              const Icon = TOOL_ICONS[tool.icon] || FallbackToolIcon;
-              return (
-                <li key={tool.id} className="flex items-center gap-3 text-base text-navy">
-                  <Slant className={`${CARD_BG[ep.number]} w-8 h-8 shrink-0`}>
-                    <Icon className="h-4 w-4 text-navy" />
-                  </Slant>
-                  {tool.title}
-                </li>
-              );
-            })}
+            {ep.tools.map((tool) => (
+              <li key={tool.id} className="flex items-center gap-3 text-base text-navy">
+                <Icon name={tool.icon} className="w-9 h-9" />
+                {tool.title}
+              </li>
+            ))}
           </ul>
         </div>
 

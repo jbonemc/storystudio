@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Icon } from "@/components/portal/Icon";
 import type { EpisodeDownload } from "@/lib/episodes/data";
 
 interface Props {
@@ -12,7 +12,7 @@ export function DownloadCard({ download }: Props) {
       <span className="text-base text-navy mt-2 leading-normal flex-1">{download.description}</span>
       <span className="pt-6">
         <span className="ss-link inline-flex items-center gap-1.5 text-base">
-          <Download className="w-4 h-4" /> Download
+          <Icon name="download" className="w-6 h-6" /> Download
         </span>
       </span>
     </a>

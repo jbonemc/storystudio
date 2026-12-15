@@ -1,9 +1,11 @@
+import type { IconName } from "@/components/portal/Icon";
+
 export interface EpisodeTool {
   id: string;
   title: string;
   description: string;
   href: string;
-  icon: string;
+  icon: IconName;
 }
 
 export interface EpisodeDownload {
@@ -82,7 +84,7 @@ export const episodes: Episode[] = [
         description:
           "Paste a description of your work and get fresh, vivid metaphors from everyday life that make your ideas instantly understandable.",
         href: "/episode/1-language/metaphor-generator",
-        icon: "Lightbulb",
+        icon: "metaphor-generator",
       },
       {
         id: "language-analyser",
@@ -90,7 +92,7 @@ export const episodes: Episode[] = [
         description:
           "Paste any paragraph and see which parts use Visual, Emotional, or Logical language, with suggestions to strengthen the balance.",
         href: "/episode/1-language/language-analyser",
-        icon: "BarChart3",
+        icon: "language-analyser",
       },
       {
         id: "opposites",
@@ -98,7 +100,7 @@ export const episodes: Episode[] = [
         description:
           "Tell us how you usually describe your work and get openings that say the opposite of what your audience expects.",
         href: "/episode/1-language/opposites",
-        icon: "FlipHorizontal",
+        icon: "opposites-device",
       },
     ],
     downloads: [
@@ -159,7 +161,7 @@ export const episodes: Episode[] = [
         description:
           "Shift the central character of your story. See your work through the eyes of five or six people it touches, then open your talk from where one of them stands.",
         href: "/episode/2-story/prisming",
-        icon: "RefreshCw",
+        icon: "prisming-tool",
       },
       {
         id: "should-statement",
@@ -167,7 +169,7 @@ export const episodes: Episode[] = [
         description:
           "Find the one sentence that says what your work is fighting for, and try it out loud in your introduction.",
         href: "/episode/2-story/should-statement",
-        icon: "Megaphone",
+        icon: "should-statement-builder",
       },
     ],
     downloads: [
@@ -228,7 +230,7 @@ export const episodes: Episode[] = [
         description:
           "Build your complete 13-item communication master plan with AI coaching at every step. The flagship Story Studio tool.",
         href: "/episode/3-audience/content-tool",
-        icon: "Target",
+        icon: "content-tool",
       },
       {
         id: "interview-prep",
@@ -236,7 +238,7 @@ export const episodes: Episode[] = [
         description:
           "Enter your topic, format and key messages. Get likely questions, blocking and bridging lines and delivery coaching, then practise live with your coach playing the presenter.",
         href: "/episode/3-audience/interview-prep",
-        icon: "Mic",
+        icon: "interview-prep-coach",
       },
       {
         id: "audience-planner",
@@ -244,7 +246,7 @@ export const episodes: Episode[] = [
         description:
           "Describe the meeting, the people and what you need. Get the barriers to watch, the persuasion that fits and your opening line.",
         href: "/episode/3-audience/audience-planner",
-        icon: "Compass",
+        icon: "audience-and-persuasion-planner",
       },
       {
         id: "qa-drill",
@@ -252,7 +254,7 @@ export const episodes: Episode[] = [
         description:
           "Practise thinking on your feet. Your coach plays the audience, asks the questions you dread and gives feedback on every answer.",
         href: "/episode/3-audience/qa-drill",
-        icon: "MessagesSquare",
+        icon: "q-and-a-drill",
       },
     ],
     downloads: [
